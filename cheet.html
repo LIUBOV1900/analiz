@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>Шпаргалка: Фильтрация и группировка в Pandas</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  
+  body {
+    font-family: 'Segoe UI', Tahoma, sans-serif;
+    background: #0d1117;
+    color: #e6edf3;
+    padding: 40px 60px;
+    line-height: 1.6;
+  }
+  
+  h1 {
+    font-size: 2.5em;
+    color: #7ee8fa;
+    text-shadow: 0 0 20px rgba(126, 232, 250, 0.4);
+    text-align: center;
+    margin-bottom: 10px;
+    font-weight: 300;
+    letter-spacing: 2px;
+  }
+  
+  .subtitle {
+    text-align: center;
+    color: #8b949e;
+    margin-bottom: 40px;
+    font-size: 1.1em;
+  }
+  
+  h2 {
+    font-size: 1.7em;
+    color: #b4a7ff;
+    text-shadow: 0 0 15px rgba(180, 167, 255, 0.4);
+    margin: 40px 0 20px;
+    font-weight: 400;
+    border-bottom: 1px solid rgba(180, 167, 255, 0.3);
+    padding-bottom: 10px;
+  }
+  
+  h3 {
+    font-size: 1.2em;
+    color: #f9a8d4;
+    text-shadow: 0 0 10px rgba(249, 168, 212, 0.3);
+    margin: 15px 0 10px;
+  }
+  
+  /* Алгоритм — шаги */
+  .algorithm {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    margin: 30px 0;
+  }
+  
+  .step {
+    display: flex;
+    align-items: stretch;
+    gap: 20px;
+  }
+  
+  .step-number {
+    width: 60px;
+    min-height: 100px;
+    background: linear-gradient(135deg, #7ee8fa 0%, #b4a7ff 100%);
+    color: #0d1117;
+    font-size: 2em;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 12px;
+    box-shadow: 0 0 20px rgba(126, 232, 250, 0.3);
+    flex-shrink: 0;
+  }
+  
+  .step-content {
+    flex: 1;
+    background: rgba(22, 27, 34, 0.7);
+    border: 1px solid rgba(126, 232, 250, 0.2);
+    border-radius: 12px;
+    padding: 20px 25px;
+    margin-bottom: 15px;
+  }
+  
+  .step-content h3 {
+    margin-top: 0;
+  }
+  
+  .arrow-down {
+    text-align: center;
+    color: #7ee8fa;
+    font-size: 1.8em;
+    margin: 5px 0;
+    text-shadow: 0 0 10px rgba(126, 232, 250, 0.5);
+  }
+  
+  /* Блок-схема */
+  .flowchart {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 15px;
+    margin: 30px 0;
+    padding: 30px;
+    background: rgba(22, 27, 34, 0.5);
+    border-radius: 15px;
+    border: 1px solid rgba(180, 167, 255, 0.2);
+  }
+  
+  .flow-box {
+    padding: 15px 25px;
+    border-radius: 10px;
+    text-align: center;
+    font-weight: 500;
+    min-width: 140px;
+  }
+  
+  .flow-filter {
+    background: rgba(249, 168, 212, 0.15);
+    border: 2px solid #f9a8d4;
+    color: #f9a8d4;
+    box-shadow: 0 0 15px rgba(249, 168, 212, 0.2);
+  }
+  
+  .flow-group {
+    background: rgba(126, 232, 250, 0.15);
+    border: 2px solid #7ee8fa;
+    color: #7ee8fa;
+    box-shadow: 0 0 15px rgba(126, 232, 250, 0.2);
+  }
+  
+  .flow-agg {
+    background: rgba(180, 167, 255, 0.15);
+    border: 2px solid #b4a7ff;
+    color: #b4a7ff;
+    box-shadow: 0 0 15px rgba(180, 167, 255, 0.2);
+  }
+  
+  .flow-post {
+    background: rgba(255, 213, 128, 0.15);
+    border: 2px solid #ffd580;
+    color: #ffd580;
+    box-shadow: 0 0 15px rgba(255, 213, 128, 0.2);
+  }
+  
+  .flow-arrow {
+    color: #6a737d;
+    font-size: 1.5em;
+  }
+  
+  /* Код */
+  pre {
+    background: #0a0e13;
+    border: 1px solid rgba(126, 232, 250, 0.25);
+    border-radius: 10px;
+    padding: 15px 20px;
+    margin: 10px 0;
+    overflow-x: auto;
+    box-shadow: 0 0 15px rgba(126, 232, 250, 0.08);
+  }
+  
+  code {
+    font-family: 'Consolas', 'Monaco', monospace;
+    font-size: 0.95em;
+    line-height: 1.6;
+  }
+  
+  .inline-code {
+    background: rgba(110, 118, 129, 0.15);
+    border: 1px solid rgba(126, 232, 250, 0.2);
+    border-radius: 4px;
+    padding: 2px 6px;
+    color: #7ee8fa;
+    font-family: 'Consolas', monospace;
+    font-size: 0.9em;
+  }
+  
+  .keyword { color: #ff79c6; }
+  .string { color: #a5d6a7; }
+  .func { color: #7ee8fa; }
+  .comment { color: #6a737d; font-style: italic; }
+  
+  /* Таблица паттернов */
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+    background: rgba(22, 27, 34, 0.5);
+    border-radius: 10px;
+    overflow: hidden;
+  }
+  
+  th {
+    background: rgba(126, 232, 250, 0.15);
+    color: #7ee8fa;
+    padding: 12px 15px;
+    text-align: left;
+    font-weight: 500;
+    border-bottom: 1px solid rgba(126, 232, 250, 0.3);
+  }
+  
+  td {
+    padding: 12px 15px;
+    border-bottom: 1px solid rgba(110, 118, 129, 0.2);
+    vertical-align: top;
+  }
+  
+  tr:last-child td { border-bottom: none; }
+  
+  /* Ошибки */
+  .error-box {
+    background: rgba(255, 100, 100, 0.08);
+    border-left: 3px solid #ff6b6b;
+    padding: 15px 20px;
+    border-radius: 0 8px 8px 0;
+    margin: 15px 0;
+  }
+  
+  .error-box h4 {
+    color: #ff6b6b;
+    margin-bottom: 8px;
+  }
+  
+  .good-box {
+    background: rgba(165, 214, 167, 0.08);
+    border-left: 3px solid #a5d6a7;
+    padding: 15px 20px;
+    border-radius: 0 8px 8px 0;
+    margin: 15px 0;
+  }
+  
+  .good-box h4 {
+    color: #a5d6a7;
+    margin-bottom: 8px;
+  }
+  
+  /* Чек-лист */
+  .checklist {
+    background: rgba(22, 27, 34, 0.7);
+    border: 1px solid rgba(180, 167, 255, 0.2);
+    border-radius: 12px;
+    padding: 25px 30px;
+    margin: 20px 0;
+  }
+  
+  .checklist-item {
+    padding: 10px 0;
+    border-bottom: 1px dashed rgba(110, 118, 129, 0.3);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  
+  .checklist-item:last-child { border-bottom: none; }
+  
+  .check {
+    color: #7ee8fa;
+    font-size: 1.3em;
+  }
+  
+  .highlight {
+    color: #ffd580;
+    text-shadow: 0 0 8px rgba(255, 213, 128, 0.3);
+    font-weight: 500;
+  }
+  
+  .grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+  }
+  
+  .tip {
+    background: rgba(255, 213, 128, 0.08);
+    border-left: 3px solid #ffd580;
+    padding: 12px 18px;
+    border-radius: 0 8px 8px 0;
+    margin: 15px 0;
+    font-size: 0.98em;
+  }
+  
+  .tip strong { color: #ffd580; }
+  
+  @media print {
+    body { background: white; color: black; padding: 20px; }
+    h1, h2, h3 { color: #333 !important; text-shadow: none !important; }
+    .step-number { background: #333; color: white; }
+  }
+</style>
+</head>
+<body>
+
+<h1>📘 Шпаргалка: Фильтрация и группировка</h1>
+<p class="subtitle">Алгоритм решения задач в Pandas — шаг за шагом</p>
+
+<!-- ОСНОВНОЙ АЛГОРИТМ -->
+<h2>🎯 Основной алгоритм</h2>
+
+<div class="algorithm">
+  
+  <div class="step">
+    <div class="step-number">1</div>
+    <div class="step-content">
+      <h3>🔍 Разбери задачу на части</h3>
+      <p>Ответь на 4 вопроса:</p>
+      <ul style="padding-left: 25px; margin-top: 8px;">
+        <li><span class="highlight">ЧТО считаем?</span> — какой столбец (Rating, Price, Reviews...)</li>
+        <li><span class="highlight">КАКОЙ агрегат?</span> — mean, max, min, count, sum...</li>
+        <li><span class="highlight">ПО КАКИМ ГРУППАМ?</span> — Category, Type, Content Rating...</li>
+        <li><span class="highlight">КАКОЕ УСЛОВИЕ?</span> — только платные? только с рейтингом > 4.5?</li>
+      </ul>
+    </div>
+  </div>
+  
+  <div class="arrow-down">↓</div>
+  
+  <div class="step">
+    <div class="step-number">2</div>
+    <div class="step-content">
+      <h3>🎯 Фильтрация (если есть условие)</h3>
+      <p>Сначала <span class="highlight">отсекаем лишние строки</span> — работаем только с нужными данными.</p>
+      <pre><code><span class="comment"># Только платные приложения</span>
+df[df[<span class="string">'Type'</span>] == <span class="string">'Paid'</span>]
+
+<span class="comment"># Рейтинг строго больше 4.5</span>
+df[df[<span class="string">'Rating'</span>] > 4.5]
+
+<span class="comment"># Несколько условий — через & и |</span>
+df[(df[<span class="string">'Category'</span>] == <span class="string">'GAME'</span>) & (df[<span class="string">'Rating'</span>] > 4.9)]</code></pre>
+      <div class="tip"><strong>Важно:</strong> каждое условие — в круглых скобках <code class="inline-code">(...)</code>, иначе ошибка!</div>
+    </div>
+  </div>
+  
+  <div class="arrow-down">↓</div>
+  
+  <div class="step">
+    <div class="step-number">3</div>
+    <div class="step-content">
+      <h3>📦 Группировка (если нужно разбить на группы)</h3>
+      <p>Разбиваем данные по одному или нескольким столбцам.</p>
+      <pre><code><span class="comment"># Группировка по одному столбцу</span>
+df.groupby(<span class="string">'Type'</span>)
+
+<span class="comment"># Группировка по двум столбцам</span>
+df.groupby([<span class="string">'Category'</span>, <span class="string">'Content Rating'</span>])</code></pre>
+    </div>
+  </div>
+  
+  <div class="arrow-down">↓</div>
+  
+  <div class="step">
+    <div class="step-number">4</div>
+    <div class="step-content">
+      <h3>🎯 Выбор нужного столбца</h3>
+      <p>После группировки указываем, <span class="highlight">какой столбец агрегируем</span>.</p>
+      <pre><code>df.groupby(<span class="string">'Type'</span>)[<span class="string">'Rating'</span>]</code></pre>
+    </div>
+  </div>
+  
+  <div class="arrow-down">↓</div>
+  
+  <div class="step">
+    <div class="step-number">5</div>
+    <div class="step-content">
+      <h3>🧮 Агрегация</h3>
+      <p>Применяем функцию к каждой группе.</p>
+      <pre><code><span class="comment"># Одна функция</span>
+df.groupby(<span class="string">'Type'</span>)[<span class="string">'Rating'</span>].mean()
+
+<span class="comment"># Несколько функций сразу</span>
+df.groupby(<span class="string">'Type'</span>)[<span class="string">'Rating'</span>].agg([<span class="string">'min'</span>, <span class="string">'mean'</span>, <span class="string">'max'</span>])</code></pre>
+    </div>
+  </div>
+  
+  <div class="arrow-down">↓</div>
+  
+  <div class="step">
+    <div class="step-number">6</div>
+    <div class="step-content">
+      <h3>✨ Постобработка (по необходимости)</h3>
+      <p>Округление, сортировка, вывод конкретного значения.</p>
+      <pre><code><span class="comment"># Округление до сотых</span>
+result.round(2)
+
+<span class="comment"># Вытащить одно значение по ключу</span>
+result[<span class="string">'Paid'</span>]
+
+<span class="comment"># Сортировка</span>
+result.sort_values(ascending=False)</code></pre>
+    </div>
+  </div>
+  
+</div>
+
+<!-- БЛОК-СХЕМА -->
+<h2>🗺️ Блок-схема порядка действий</h2>
+
+<div class="flowchart">
+  <div class="flow-box flow-filter">🎯 ФИЛЬТР<br><small>df[условие]</small></div>
+  <div class="flow-arrow">→</div>
+  <div class="flow-box flow-group">📦 ГРУППИРОВКА<br><small>.groupby(...)</small></div>
+  <div class="flow-arrow">→</div>
+  <div class="flow-box flow-agg">🎯 СТОЛБЕЦ<br><small>['Rating']</small></div>
+  <div class="flow-arrow">→</div>
+  <div class="flow-box flow-agg">🧮 АГРЕГАТ<br><small>.mean() / .agg()</small></div>
+  <div class="flow-arrow">→</div>
+  <div class="flow-box flow-post">✨ ПОСТ-ОБРАБОТКА<br><small>.round() / [ключ]</small></div>
+</div>
+
+<div class="tip">
+  <strong>Правило порядка:</strong> сначала фильтр, потом группировка. Если поменять местами — посчитается по всем данным, а не по нужным.
+</div>
+
+<!-- ШАБЛОН -->
+<h2>📋 Универсальный шаблон</h2>
+
+<pre><code>df[<span class="comment">условие</span>] \                        <span class="comment"># 1. ФИЛЬТР (если нужен)</span>
+  .groupby(<span class="comment">столбец_группировки</span>) \     <span class="comment"># 2. ГРУППИРОВКА</span>
+  [<span class="comment">нужный_столбец</span>] \                  <span class="comment"># 3. ВЫБОР СТОЛБЦА</span>
+  .agg(<span class="comment">функции</span>) \                     <span class="comment"># 4. АГРЕГАЦИЯ</span>
+  .round(<span class="comment">точность</span>)                    <span class="comment"># 5. ПОСТ-ОБРАБОТКА</span></code></pre>
+
+<!-- ТАБЛИЦА ПАТТЕРНОВ -->
+<h2>🧩 Типичные паттерны</h2>
+
+<table>
+  <tr>
+    <th>Тип задачи</th>
+    <th>Что применять</th>
+    <th>Пример</th>
+  </tr>
+  <tr>
+    <td>Сколько значений каждого типа?</td>
+    <td><code class="inline-code">value_counts()</code></td>
+    <td><code>df['Category'].value_counts()</code></td>
+  </tr>
+  <tr>
+    <td>Среднее / сумма по группам</td>
+    <td><code class="inline-code">groupby().mean()</code></td>
+    <td><code>df.groupby('Type')['Rating'].mean()</code></td>
+  </tr>
+  <tr>
+    <td>Несколько агрегатов сразу</td>
+    <td><code class="inline-code">groupby().agg([...])</code></td>
+    <td><code>df.groupby('Type')['Rating'].agg(['min','max'])</code></td>
+  </tr>
+  <tr>
+    <td>Сравнение по двум осям</td>
+    <td><code class="inline-code">pivot_table()</code></td>
+    <td><code>df.pivot_table(index='A', columns='B', values='C')</code></td>
+  </tr>
+  <tr>
+    <td>Посчитать с условием</td>
+    <td><code class="inline-code">df[условие]</code> + агрегат</td>
+    <td><code>df[df['Rating']>4.5]['Category'].value_counts()</code></td>
+  </tr>
+  <tr>
+    <td>Соотношение двух групп</td>
+    <td>Два значения и деление</td>
+    <td><code>temp['Teen'] / temp['Everyone 10+']</code></td>
+  </tr>
+</table>
+
+<!-- ЧАСТЫЕ ОШИБКИ -->
+<h2>⚠️ Частые ошибки</h2>
+
+<div class="grid-2">
+  <div class="error-box">
+    <h4>❌ Забыли скобки вокруг условий</h4>
+    <pre><code>df[df[<span class="string">'A'</span>]==1 & df[<span class="string">'B'</span>]==2]</code></pre>
+    <p>→ Ошибка приоритета операций</p>
+  </div>
+  
+  <div class="good-box">
+    <h4>✅ Правильно</h4>
+    <pre><code>df[(df[<span class="string">'A'</span>]==1) & (df[<span class="string">'B'</span>]==2)]</code></pre>
+    <p>Каждое условие — в <code class="inline-code">()</code></p>
+  </div>
+  
+  <div class="error-box">
+    <h4>❌ Группировка до фильтра</h4>
+    <pre><code>df.groupby(<span class="string">'Type'</span>)[df[<span class="string">'Rating'</span>]>4]</code></pre>
+    <p>→ Ломает логику</p>
+  </div>
+  
+  <div class="good-box">
+    <h4>✅ Правильно</h4>
+    <pre><code>df[df[<span class="string">'Rating'</span>]>4].groupby(<span class="string">'Type'</span>)[<span class="string">'Rating'</span>]</code></pre>
+    <p>Сначала фильтр, потом группировка</p>
+  </div>
+  
+  <div class="error-box">
+    <h4>❌ and / or вместо & / |</h4>
+    <pre><code>df[df[<span class="string">'A'</span>]==1 <span class="keyword">and</span> df[<span class="string">'B'</span>]==2]</code></pre>
+    <p>→ Python не понимает Series как bool</p>
+  </div>
+  
+  <div class="good-box">
+    <h4>✅ Правильно</h4>
+    <pre><code>df[(df[<span class="string">'A'</span>]==1) & (df[<span class="string">'B'</span>]==2)]</code></pre>
+    <p>В pandas — только <code class="inline-code">&</code> и <code class="inline-code">|</code></p>
+  </div>
+</div>
+
+<!-- ЧЕК-ЛИСТ -->
+<h2>✅ Чек-лист перед отправкой</h2>
+
+<div class="checklist">
+  <div class="checklist-item">
+    <span class="check">☐</span>
+    <span>Понял задачу: <span class="highlight">что считаем</span>, <span class="highlight">по каким группам</span>, <span class="highlight">с каким условием</span>?</span>
+  </div>
+  <div class="checklist-item">
+    <span class="check">☐</span>
+    <span>Фильтр стоит <span class="highlight">ПЕРЕД</span> группировкой (если он нужен)?</span>
+  </div>
+  <div class="checklist-item">
+    <span class="check">☐</span>
+    <span>Все условия в круглых скобках <code class="inline-code">()</code> и соединены через <code class="inline-code">&</code> / <code class="inline-code">|</code>?</span>
+  </div>
+  <div class="checklist-item">
+    <span class="check">☐</span>
+    <span>После <code class="inline-code">groupby()</code> указан нужный столбец <code class="inline-code">['...']</code>?</span>
+  </div>
+  <div class="checklist-item">
+    <span class="check">☐</span>
+    <span>Применён правильный агрегат: <code class="inline-code">mean</code>, <code class="inline-code">max</code>, <code class="inline-code">agg([...])</code>?</span>
+  </div>
+  <div class="checklist-item">
+    <span class="check">☐</span>
+    <span>Округление соответствует задаче (десятые = 1, сотые = 2)?</span>
+  </div>
+  <div class="checklist-item">
+    <span class="check">☐</span>
+    <span>Если нужно одно значение — вытащил по ключу <code class="inline-code">result['Paid']</code>?</span>
+  </div>
+</div>
+
+<!-- МИНИ-СЛОВАРЬ -->
+<h2>📖 Мини-словарь терминов</h2>
+
+<table>
+  <tr><th>Термин</th><th>Что означает</th></tr>
+  <tr><td><b>Фильтрация</b></td><td>Отбор строк по условию — оставляем только нужные</td></tr>
+  <tr><td><b>Группировка</b></td><td>Разбиение таблицы на группы по значению столбца</td></tr>
+  <tr><td><b>Агрегация</b></td><td>Свёртка группы в одно число: сумма, среднее, максимум...</td></tr>
+  <tr><td><b>Булева индексация</b></td><td>Выбор строк по маске True/False: <code class="inline-code">df[df['A']>5]</code></td></tr>
+  <tr><td><b>Split-Apply-Combine</b></td><td>Принцип groupby: разбить → применить → собрать</td></tr>
+  <tr><td><b>NaN</b></td><td>Not a Number — нет данных в этой группе</td></tr>
+  <tr><td><b>Цепочка методов</b></td><td>Несколько вызовов подряд через точку <code class="inline-code">.</code></td></tr>
+</table>
+
+<div style="text-align: center; margin-top: 50px; color: #6a737d; font-size: 0.9em;">
+  💡 Распечатай или держи открытым рядом с кодом — и задачи станут проще!
+</div>
+
+</body>
+</html>
