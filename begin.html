@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Основы Pandas. Фильтрация данных</title>
+<style>
+:root{
+  --bg:#0b0f14;
+  --bg2:#111823;
+  --card:#131b26;
+  --line:#1f2a38;
+  --txt:#cdd6e0;
+  --dim:#8593a3;
+  --cy:#6fd3c7;      /* приглушённый бирюзовый неон */
+  --vi:#a894d6;      /* приглушённый лиловый неон */
+  --pk:#d69ab0;
+  --glow-cy:0 0 12px rgba(111,211,199,.25);
+  --glow-vi:0 0 12px rgba(168,148,214,.22);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+  background:
+    radial-gradient(900px 500px at 15% -10%, rgba(111,211,199,.07), transparent 60%),
+    radial-gradient(900px 500px at 90% 110%, rgba(168,148,214,.07), transparent 60%),
+    var(--bg);
+  color:var(--txt);
+  font-family:"Segoe UI",Roboto,system-ui,sans-serif;
+  height:100vh;overflow:hidden;
+}
+.deck{height:100vh;display:flex;align-items:center;justify-content:center;padding:48px 70px 90px}
+.slide{display:none;width:100%;max-width:1080px;animation:in .35s ease}
+.slide.active{display:block}
+@keyframes in{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+
+.tag{
+  display:inline-block;font-size:12px;letter-spacing:.16em;text-transform:uppercase;
+  color:var(--cy);border:1px solid rgba(111,211,199,.3);border-radius:20px;
+  padding:5px 14px;margin-bottom:18px;box-shadow:var(--glow-cy)
+}
+.tag.v{color:var(--vi);border-color:rgba(168,148,214,.3);box-shadow:var(--glow-vi)}
+h1{font-size:46px;line-height:1.15;font-weight:600;letter-spacing:-.5px}
+h1 span{color:var(--cy);text-shadow:var(--glow-cy)}
+h2{font-size:32px;font-weight:600;margin-bottom:6px}
+h2 em{font-style:normal;color:var(--vi);text-shadow:var(--glow-vi)}
+.sub{color:var(--dim);margin:14px 0 26px;font-size:17px;max-width:760px;line-height:1.6}
+.hr{height:1px;background:linear-gradient(90deg,rgba(111,211,199,.5),rgba(168,148,214,.35),transparent);margin:16px 0 26px}
+
+ul{list-style:none;display:grid;gap:11px}
+li{position:relative;padding-left:24px;line-height:1.55;font-size:17px}
+li::before{content:"";position:absolute;left:2px;top:9px;width:7px;height:7px;border-radius:50%;
+  background:var(--cy);box-shadow:var(--glow-cy)}
+li b{color:#e6edf4;font-weight:600}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+
+.card{background:linear-gradient(180deg,var(--card),var(--bg2));border:1px solid var(--line);
+  border-radius:14px;padding:20px 22px}
+.card h3{font-size:16px;color:var(--cy);margin-bottom:10px;font-weight:600;letter-spacing:.02em}
+.card.v h3{color:var(--vi)}
+.card p{font-size:15px;color:var(--dim);line-height:1.6}
+
+code,pre,.mono{font-family:"JetBrains Mono",Consolas,"Courier New",monospace}
+pre{background:#0a0e14;border:1px solid var(--line);border-left:2px solid var(--cy);
+  border-radius:10px;padding:16px 18px;font-size:16px;line-height:1.7;overflow:auto;
+  box-shadow:inset 0 0 30px rgba(111,211,199,.04)}
+pre.v{border-left-color:var(--vi);box-shadow:inset 0 0 30px rgba(168,148,214,.05)}
+.kw{color:var(--vi)}.fn{color:var(--cy)}.st{color:var(--pk)}.nu{color:#d8c48a}.cm{color:#5d6b7a}
+code.i{background:#0a0e14;border:1px solid var(--line);border-radius:6px;padding:2px 7px;font-size:15px;color:var(--cy)}
+
+table{width:100%;border-collapse:collapse;font-size:15.5px}
+th,td{padding:10px 14px;text-align:left;border-bottom:1px solid var(--line)}
+th{color:var(--vi);font-weight:600;font-size:13px;letter-spacing:.08em;text-transform:uppercase}
+td.m{font-family:"JetBrains Mono",Consolas,monospace;color:var(--cy)}
+tr:last-child td{border-bottom:none}
+.tbl{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+
+.note{margin-top:20px;font-size:15px;color:var(--dim);border-left:2px solid var(--vi);padding-left:14px;line-height:1.6}
+.steps{display:grid;gap:10px;counter-reset:s}
+.step{display:flex;gap:14px;align-items:flex-start;background:var(--card);border:1px solid var(--line);
+  border-radius:10px;padding:12px 16px;font-size:15.5px}
+.step::before{counter-increment:s;content:counter(s);flex:0 0 26px;height:26px;border-radius:50%;
+  display:grid;place-items:center;font-size:13px;color:var(--cy);border:1px solid rgba(111,211,199,.35)}
+
+/* навигация */
+.bar{position:fixed;left:0;right:0;bottom:0;height:60px;display:flex;align-items:center;
+  justify-content:space-between;padding:0 28px;background:linear-gradient(0deg,rgba(11,15,20,.95),transparent)}
+.dots{display:flex;gap:7px;flex-wrap:wrap;max-width:70%}
+.dot{width:8px;height:8px;border-radius:50%;background:#243040;cursor:pointer;transition:.2s}
+.dot.on{background:var(--cy);box-shadow:var(--glow-cy);transform:scale(1.25)}
+.nav{display:flex;align-items:center;gap:12px}
+.btn{width:36px;height:36px;border-radius:9px;background:var(--card);border:1px solid var(--line);
+  color:var(--txt);cursor:pointer;font-size:15px}
+.btn:hover{border-color:rgba(111,211,199,.45);color:var(--cy)}
+.count{font-family:monospace;color:var(--dim);font-size:14px;min-width:56px;text-align:center}
+.prog{position:fixed;top:0;left:0;height:2px;background:linear-gradient(90deg,var(--cy),var(--vi));
+  box-shadow:var(--glow-cy);transition:width .3s}
+.center{height:100%;display:flex;flex-direction:column;justify-content:center}
+</style>
+</head>
+<body>
+<div class="prog" id="prog"></div>
+<div class="deck" id="deck">
+
+<!-- 1 -->
+<section class="slide active"><div class="center">
+  <span class="tag">Data Science · Python</span>
+  <h1>Анализ данных.<br><span>Основы работы с Pandas.</span><br>Фильтрация данных</h1>
+  <p class="sub">Series и DataFrame · чтение CSV · обзор и статистика · отбор данных по условиям</p>
+</div></section>
+
+<!-- 2 -->
+<section class="slide">
+  <span class="tag v">Контекст</span>
+  <h2>Что такое <em>анализ данных</em></h2><div class="hr"></div>
+  <div class="grid2">
+    <div class="card"><h3>Data Science</h3><p>Раздел информатики: методы, инструменты и алгоритмы для извлечения знаний и идей из структурированных и неструктурированных данных.</p></div>
+    <div class="card v"><h3>Мнение ≠ факт</h3><p>Предположение — это мнение. Проверенные данные — это факт. Анализ превращает гипотезу в проверяемый вывод.</p></div>
+  </div>
+  <p class="note">Базовые операции над данными: <b>фильтрация → группировка → очистка → визуализация</b>. Сегодня — первые две темы: знакомство с Pandas и фильтрация.</p>
+</section>
+
+<!-- 3 -->
+<section class="slide">
+  <span class="tag">Pandas</span>
+  <h2>Возможности библиотеки</h2><div class="hr"></div>
+  <div class="grid2">
+    <ul>
+      <li>Чтение и запись файлов разных форматов</li>
+      <li>Вычисление основных статистических показателей</li>
+      <li>Вставка и удаление столбцов данных</li>
+    </ul>
+    <ul>
+      <li>Слияние наборов данных</li>
+      <li>Фильтрация и группировка данных</li>
+      <li>Создание сводных таблиц и графиков</li>
+    </ul>
+  </div>
+  <pre style="margin-top:26px"><span class="kw">import</span> pandas <span class="kw">as</span> pd   <span class="cm"># имя библиотеки → псевдоним, который используется в коде</span></pre>
+</section>
+
+<!-- 4 -->
+<section class="slide">
+  <span class="tag">Структуры данных</span>
+  <h2><em>Series</em> — один столбец</h2>
+  <p class="sub">Структура данных, содержащая элементы (данные) и их индексы.</p>
+  <div class="grid2">
+    <div class="tbl"><table>
+      <tr><th>Индекс</th><th>Данные</th></tr>
+      <tr><td class="m">0</td><td>Instagram</td></tr>
+      <tr><td class="m">1</td><td>TikTok</td></tr>
+      <tr><td class="m">2</td><td>YouTube</td></tr>
+    </table></div>
+    <div class="tbl"><table>
+      <tr><th>Индекс (id)</th><th>Данные</th></tr>
+      <tr><td class="m">835599320</td><td>TikTok</td></tr>
+      <tr><td class="m">544007664</td><td>YouTube</td></tr>
+      <tr><td class="m">389801252</td><td>Instagram</td></tr>
+    </table></div>
+  </div>
+  <p class="note"><b>Индекс</b> — последовательность значений слева (номер строки, дата, id). Создаётся автоматически, если не задан. <b>Данные</b> — значения справа, любого типа.</p>
+</section>
+
+<!-- 5 -->
+<section class="slide">
+  <span class="tag">Series</span>
+  <h2>Важные правила типов</h2><div class="hr"></div>
+  <ul>
+    <li>Все <b>индексы</b> внутри одной Series принадлежат к <b>одному</b> типу данных.</li>
+    <li>Все <b>данные</b> в одной Series принадлежат к <b>одному</b> типу данных.</li>
+    <li>Тип индексов и тип данных могут как совпадать, так и различаться.</li>
+  </ul>
+  <p class="note">Индексы чаще всего строки или целые числа; данные — любой тип.</p>
+</section>
+
+<!-- 6 -->
+<section class="slide">
+  <span class="tag v">Структуры данных</span>
+  <h2><em>DataFrame</em> — таблица</h2>
+  <p class="sub">Структура данных, содержащая наборы элементов и их индексы. Каждая строка и каждый столбец датафрейма — объект типа Series.</p>
+  <div class="tbl"><table>
+    <tr><th>Индекс (id)</th><th>Имя</th><th>Рейтинг</th><th>Отзывы</th></tr>
+    <tr><td class="m">835599320</td><td>TikTok</td><td>4.3</td><td>38 330 273</td></tr>
+    <tr><td class="m">544007664</td><td>YouTube</td><td>4.6</td><td>117 208 38</td></tr>
+    <tr><td class="m">389801252</td><td>Instagram</td><td>3.8</td><td>122 104 613</td></tr>
+    <tr><td class="m">460177396</td><td>Twitch</td><td>4.4</td><td>4 423 232</td></tr>
+  </table></div>
+</section>
+
+<!-- 7 -->
+<section class="slide">
+  <span class="tag">Данные</span>
+  <h2>Откуда брать данные. Формат <em>CSV</em></h2><div class="hr"></div>
+  <div class="grid2">
+    <div class="card"><h3>Открытые источники</h3><p><b>Kaggle</b> — сообщество data scientist.<br><b>UCI ML Repository</b> — хранилище реальных и модельных данных.<br>Открытые данные Amazon, Google, NASA и др.</p></div>
+    <div class="card v"><h3>.CSV</h3><p><b>Comma-Separated Values</b> — значения, разделённые запятыми. Текстовый файл для хранения табличных данных; самый простой и распространённый формат набора данных.</p></div>
+  </div>
+  <pre class="v" style="margin-top:24px">df = pd.<span class="fn">read_csv</span>(<span class="st">'GoogleApps.csv'</span>)
+<span class="cm"># df — переменная с DataFrame, read_csv — функция загрузки</span></pre>
+</section>
+
+<!-- 8 -->
+<section class="slide">
+  <span class="tag">Обзор данных</span>
+  <h2>Четыре метода первого знакомства</h2><div class="hr"></div>
+  <div class="tbl"><table>
+    <tr><th>Метод</th><th>Назначение</th></tr>
+    <tr><td class="m">df.info()</td><td>Краткая информация о каждом столбце и датафрейме в целом</td></tr>
+    <tr><td class="m">df.head(n)</td><td>Первые n строк (по умолчанию 5)</td></tr>
+    <tr><td class="m">df.tail(n)</td><td>Последние n строк (по умолчанию 5)</td></tr>
+    <tr><td class="m">df.describe()</td><td>Обобщённые статистические показатели</td></tr>
+  </table></div>
+  <p class="note"><code class="i">head()</code>, <code class="i">tail()</code>, <code class="i">describe()</code> <b>возвращают новый DataFrame</b>, поэтому для вывода в терминал нужен <code class="i">print()</code>.</p>
+</section>
+
+<!-- 9 -->
+<section class="slide">
+  <span class="tag">info()</span>
+  <h2>Столбцы, пропуски и <em>типы данных</em></h2><div class="hr"></div>
+  <div class="grid2">
+    <div class="tbl"><table>
+      <tr><th>#</th><th>Column</th><th>Non-Null</th><th>Dtype</th></tr>
+      <tr><td>0</td><td class="m">App</td><td>7352</td><td class="m">object</td></tr>
+      <tr><td>2</td><td class="m">Rating</td><td>7352</td><td class="m">float64</td></tr>
+      <tr><td>3</td><td class="m">Reviews</td><td>7352</td><td class="m">int64</td></tr>
+    </table></div>
+    <div>
+      <ul>
+        <li><b>Column</b> — название столбца</li>
+        <li><b>Non-Null Count</b> — количество ненулевых (непустых) значений</li>
+        <li><b>Dtype</b> — тип данных столбца</li>
+      </ul>
+      <div class="card v" style="margin-top:16px"><h3>Типы Pandas</h3><p><b>object</b> — текст · <b>float64</b> — дробное число · <b>int64</b> — целое число</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 10 -->
+<section class="slide">
+  <span class="tag v">describe()</span>
+  <h2>Статистика числовых данных</h2><div class="hr"></div>
+  <div class="tbl"><table>
+    <tr><th>Показатель</th><th>Пояснение</th></tr>
+    <tr><td class="m">count</td><td>Количество непустых значений</td></tr>
+    <tr><td class="m">mean</td><td>Среднее арифметическое</td></tr>
+    <tr><td class="m">std</td><td>Стандартное отклонение</td></tr>
+    <tr><td class="m">min / max</td><td>Минимальное / максимальное значение признака</td></tr>
+    <tr><td class="m">25% / 50% / 75%</td><td>Первый квартиль / медиана / третий квартиль</td></tr>
+  </table></div>
+</section>
+
+<!-- 11 -->
+<section class="slide">
+  <span class="tag v">Статистика</span>
+  <h2>Среднее, отклонение, медиана, процентиль</h2>
+  <p class="sub mono" style="color:var(--cy)">1 · 3 · 4 · 5 · 5 · 5 · 5 · 5 · 6 · 6 · 10 · 12 · 14 · 24 · 29 · 31 · 40</p>
+  <div class="grid2">
+    <div class="card"><h3>mean = 12.06 · std = 11.64</h3><p><b>Среднее</b> — сумма, делённая на количество. <b>Стандартное отклонение</b> — величина, на которую в среднем показатели отклоняются от среднего. Запись: 12.06 ± 11.64.</p></div>
+    <div class="card v"><h3>median (50%) = 6 · 25% = 5</h3><p><b>Медиана</b> — значение больше 50% значений выборки и меньше остальных 50%. <b>25-й процентиль</b> — больше ¼ значений и меньше ¾ остальных. Данные предварительно сортируются.</p></div>
+  </div>
+  <p class="note">Если среднее сильно отличается от медианы — в данных есть выбросы, «средняя температура» обманчива.</p>
+</section>
+
+<!-- 12 -->
+<section class="slide">
+  <span class="tag">Вопросы к данным</span>
+  <h2>Агрегаты по <em>одному столбцу</em></h2><div class="hr"></div>
+  <div class="grid2">
+    <div class="tbl"><table>
+      <tr><th>Метод</th><th>Что возвращает</th></tr>
+      <tr><td class="m">df['Price'].min()</td><td>Минимум</td></tr>
+      <tr><td class="m">df['Price'].max()</td><td>Максимум</td></tr>
+      <tr><td class="m">df['Reviews'].mean()</td><td>Среднее</td></tr>
+      <tr><td class="m">df['Reviews'].median()</td><td>Медиану</td></tr>
+    </table></div>
+    <div>
+      <pre><span class="fn">print</span>(df[<span class="st">'Price'</span>].<span class="fn">max</span>())
+
+avg_price = <span class="fn">round</span>(df[<span class="st">'Price'</span>].<span class="fn">mean</span>(), <span class="nu">3</span>)
+<span class="fn">print</span>(<span class="st">'Средняя цена:'</span>, avg_price)</pre>
+      <p class="note" style="margin-top:14px"><b>min/max</b> — тип как у столбца; <b>mean/median</b> — всегда <code class="i">float64</code>. К результату применимы обычные операции Python.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 13 -->
+<section class="slide">
+  <span class="tag">Фильтрация</span>
+  <h2>Вопросы <em>с условием</em></h2><div class="hr"></div>
+  <ul>
+    <li>Как отличается средний рейтинг платных и бесплатных приложений?</li>
+    <li>Какова минимальная цена платного приложения с рейтингом больше 4.5?</li>
+    <li>Чему равно максимальное число скачиваний в категории <span class="mono">ART_AND_DESIGN</span>?</li>
+  </ul>
+  <p class="note"><b>Задача:</b> определить среднее количество скачиваний (<span class="mono">Installs</span>) приложений, рейтинг (<span class="mono">Rating</span>) которых превышает 4.9.</p>
+  <pre style="margin-top:18px">df[ условие ]        <span class="cm"># квадратные скобки = обращаемся к части датафрейма</span></pre>
+</section>
+
+<!-- 14 -->
+<section class="slide">
+  <span class="tag">Фильтрация · по шагам</span>
+  <h2>Одно условие</h2><div class="hr"></div>
+  <div class="steps">
+    <div class="step"><span><span class="mono">df[]</span> — имя датафрейма и квадратные скобки</span></div>
+    <div class="step"><span><span class="mono">df[df['Rating'] &gt; 4.9]</span> — условие отбора строк</span></div>
+    <div class="step"><span><span class="mono">...['Installs']</span> — столбец в отфильтрованном датафрейме</span></div>
+    <div class="step"><span><span class="mono">....mean()</span> — среднее арифметическое</span></div>
+    <div class="step"><span><span class="mono">print(...)</span> — вывод результата в терминал</span></div>
+  </div>
+  <pre style="margin-top:20px"><span class="fn">print</span>(df[df[<span class="st">'Rating'</span>] &gt; <span class="nu">4.9</span>][<span class="st">'Installs'</span>].<span class="fn">mean</span>())</pre>
+</section>
+
+<!-- 15 -->
+<section class="slide">
+  <span class="tag v">Фильтрация</span>
+  <h2>Несколько условий: <em>&amp;</em> и <em>|</em></h2>
+  <p class="sub">Каждое условие обязательно в круглых скобках. Логические операции — <span class="mono">&amp;</span> (and) и <span class="mono">|</span> (or), а не слова <span class="mono">and / or</span>.</p>
+  <pre class="v"><span class="cm"># Среднее число скачиваний БЕСЛАТНЫХ приложений с рейтингом &gt; 4.9</span>
+<span class="fn">print</span>(df[(df[<span class="st">'Rating'</span>] &gt; <span class="nu">4.9</span>) &amp; (df[<span class="st">'Type'</span>] == <span class="st">'Free'</span>)][<span class="st">'Installs'</span>].<span class="fn">mean</span>())</pre>
+  <div class="grid3" style="margin-top:22px">
+    <div class="card"><h3>Сравнение</h3><p class="mono">&gt; &nbsp;&lt; &nbsp;&gt;= &nbsp;&lt;= &nbsp;== &nbsp;!=</p></div>
+    <div class="card v"><h3>И &nbsp;&amp;</h3><p>Оба условия верны одновременно</p></div>
+    <div class="card"><h3>ИЛИ &nbsp;|</h3><p>Достаточно одного верного условия</p></div>
+  </div>
+</section>
+
+<!-- 16 -->
+<section class="slide">
+  <span class="tag">Практика</span>
+  <h2>Мини-скрипт целиком</h2><div class="hr"></div>
+  <pre><span class="kw">import</span> pandas <span class="kw">as</span> pd
+
+df = pd.<span class="fn">read_csv</span>(<span class="st">'GoogleApps.csv'</span>)
+<span class="fn">print</span>(df.<span class="fn">info</span>())
+<span class="fn">print</span>(df.<span class="fn">head</span>(<span class="nu">3</span>))
+<span class="fn">print</span>(df.<span class="fn">describe</span>())
+
+<span class="fn">print</span>(<span class="st">'Максимальная цена:'</span>, df[<span class="st">'Price'</span>].<span class="fn">max</span>())
+<span class="fn">print</span>(<span class="st">'Отзывы: среднее / медиана:'</span>,
+      df[<span class="st">'Reviews'</span>].<span class="fn">mean</span>(), df[<span class="st">'Reviews'</span>].<span class="fn">median</span>())
+
+top_free = df[(df[<span class="st">'Rating'</span>] &gt; <span class="nu">4.9</span>) &amp; (df[<span class="st">'Type'</span>] == <span class="st">'Free'</span>)]
+<span class="fn">print</span>(<span class="st">'Скачивания топ-бесплатных:'</span>, top_free[<span class="st">'Installs'</span>].<span class="fn">mean</span>())</pre>
+</section>
+
+<!-- 17 -->
+<section class="slide">
+  <span class="tag v">Шпаргалка</span>
+  <h2>Что нужно помнить</h2><div class="hr"></div>
+  <div class="grid2">
+    <div class="card"><h3>Структуры и загрузка</h3><p class="mono" style="color:var(--txt);line-height:2">
+      import pandas as pd<br>Series · DataFrame<br>pd.read_csv('file.csv')</p></div>
+    <div class="card v"><h3>Обзор и статистика</h3><p class="mono" style="color:var(--txt);line-height:2">
+      info() head() tail() describe()<br>count mean std min max<br>25% 50% 75%</p></div>
+    <div class="card v"><h3>Фильтрация</h3><p class="mono" style="color:var(--txt);line-height:2">
+      df[df['col'] &gt; x]<br>df[(усл.1) &amp; (усл.2)]['col']</p></div>
+    <div class="card"><h3>Дальше</h3><p>Группировка данных — сложные вопросы и скрытые закономерности в данных.</p></div>
+  </div>
+</section>
+
+</div>
+
+<div class="bar">
+  <div class="dots" id="dots"></div>
+  <div class="nav">
+    <button class="btn" id="prev">←</button>
+    <span class="count" id="count"></span>
+    <button class="btn" id="next">→</button>
+  </div>
+</div>
+
+<script>
+const slides=[...document.querySelectorAll('.slide')],dots=document.getElementById('dots');
+let i=0;
+slides.forEach((_,k)=>{const d=document.createElement('div');d.className='dot';d.onclick=()=>go(k);dots.appendChild(d)});
+function go(n){
+  i=Math.max(0,Math.min(slides.length-1,n));
+  slides.forEach((s,k)=>s.classList.toggle('active',k===i));
+  [...dots.children].forEach((d,k)=>d.classList.toggle('on',k===i));
+  document.getElementById('count').textContent=(i+1)+' / '+slides.length;
+  document.getElementById('prog').style.width=((i+1)/slides.length*100)+'%';
+}
+document.getElementById('next').onclick=()=>go(i+1);
+document.getElementById('prev').onclick=()=>go(i-1);
+addEventListener('keydown',e=>{
+  if(['ArrowRight','PageDown',' '].includes(e.key)){e.preventDefault();go(i+1)}
+  if(['ArrowLeft','PageUp'].includes(e.key)){e.preventDefault();go(i-1)}
+  if(e.key==='Home')go(0); if(e.key==='End')go(slides.length-1);
+  if(e.key.toLowerCase()==='f'){document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()}
+});
+go(0);
+</script>
+</body>
+</html>
