@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>Pandas: Навигация по материалам</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  
+  body {
+    font-family: 'Segoe UI', Tahoma, sans-serif;
+    background: #0d1117;
+    color: #e6edf3;
+    min-height: 100vh;
+    padding: 50px 40px;
+    background-image: 
+      radial-gradient(circle at 20% 30%, rgba(126, 232, 250, 0.05) 0%, transparent 50%),
+      radial-gradient(circle at 80% 70%, rgba(180, 167, 255, 0.05) 0%, transparent 50%);
+  }
+  
+  header {
+    text-align: center;
+    margin-bottom: 50px;
+  }
+  
+  h1 {
+    font-size: 3em;
+    color: #7ee8fa;
+    text-shadow: 0 0 25px rgba(126, 232, 250, 0.4);
+    font-weight: 300;
+    letter-spacing: 3px;
+    margin-bottom: 12px;
+  }
+  
+  .subtitle {
+    font-size: 1.2em;
+    color: #8b949e;
+    font-weight: 300;
+  }
+  
+  .subtitle span {
+    color: #b4a7ff;
+    text-shadow: 0 0 10px rgba(180, 167, 255, 0.3);
+  }
+  
+  .menu-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+    gap: 25px;
+    max-width: 1200px;
+    margin: 0 auto;
+  }
+  
+  .menu-card {
+    position: relative;
+    background: rgba(22, 27, 34, 0.7);
+    border: 1px solid rgba(126, 232, 250, 0.2);
+    border-radius: 14px;
+    padding: 28px 30px;
+    text-decoration: none;
+    color: inherit;
+    transition: all 0.3s ease;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  
+  .menu-card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 3px;
+    background: linear-gradient(90deg, var(--accent), transparent);
+    opacity: 0.7;
+  }
+  
+  .menu-card:hover {
+    transform: translateY(-5px);
+    border-color: var(--accent);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4),
+                0 0 25px var(--glow);
+  }
+  
+  .menu-card:hover .card-icon {
+    transform: scale(1.15) rotate(-5deg);
+  }
+  
+  .card-icon {
+    font-size: 2.5em;
+    transition: transform 0.3s ease;
+    margin-bottom: 5px;
+  }
+  
+  .card-title {
+    font-size: 1.4em;
+    color: var(--accent);
+    text-shadow: 0 0 12px var(--glow);
+    font-weight: 400;
+    letter-spacing: 0.5px;
+  }
+  
+  .card-desc {
+    color: #8b949e;
+    font-size: 0.95em;
+    line-height: 1.5;
+    flex-grow: 1;
+  }
+  
+  .card-tag {
+    display: inline-block;
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-size: 0.75em;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    background: rgba(126, 232, 250, 0.1);
+    border: 1px solid var(--accent);
+    color: var(--accent);
+    align-self: flex-start;
+    margin-top: 5px;
+  }
+  
+  /* Цветовые темы карточек */
+  .card-intro {
+    --accent: #7ee8fa;
+    --glow: rgba(126, 232, 250, 0.3);
+  }
+  
+  .card-filter {
+    --accent: #f9a8d4;
+    --glow: rgba(249, 168, 212, 0.3);
+  }
+  
+  .card-group {
+    --accent: #b4a7ff;
+    --glow: rgba(180, 167, 255, 0.3);
+  }
+  
+  .card-pivot {
+    --accent: #a5d6a7;
+    --glow: rgba(165, 214, 167, 0.3);
+  }
+  
+  .card-cheat {
+    --accent: #ffd580;
+    --glow: rgba(255, 213, 128, 0.3);
+  }
+  
+  .card-trainer {
+    --accent: #ffab91;
+    --glow: rgba(255, 171, 145, 0.3);
+  }
+  
+  footer {
+    text-align: center;
+    margin-top: 60px;
+    color: #6a737d;
+    font-size: 0.9em;
+  }
+  
+  footer .hint {
+    display: inline-block;
+    padding: 8px 16px;
+    border: 1px dashed #6a737d;
+    border-radius: 8px;
+    margin-top: 10px;
+  }
+  
+  @media (max-width: 700px) {
+    h1 { font-size: 2em; }
+    .menu-grid { grid-template-columns: 1fr; }
+    body { padding: 30px 20px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Pandas</h1>
+  <p class="subtitle">Учебные материалы · <span>группировка и сводные таблицы</span></p>
+</header>
+
+<div class="menu-grid">
+  
+  <a href="Pandas начало.html" class="menu-card card-intro">
+    <div class="card-icon">📘</div>
+    <div class="card-title">Pandas начало</div>
+    <div class="card-desc">Введение в библиотеку Pandas. Что такое DataFrame, основные операции и первые шаги работы с таблицами.</div>
+    <span class="card-tag">Введение</span>
+  </a>
+  
+  <a href="Что меняет df.html" class="menu-card card-filter">
+    <div class="card-icon">🎯</div>
+    <div class="card-title">Что меняет df</div>
+    <div class="card-desc">Фильтрация и булева индексация. Как отбирать нужные строки по условиям и что при этом происходит с DataFrame.</div>
+    <span class="card-tag">Фильтрация</span>
+  </a>
+  
+  <a href="Группировка.html" class="menu-card card-group">
+    <div class="card-icon">📦</div>
+    <div class="card-title">Группировка</div>
+    <div class="card-desc">Метод groupby, принцип Split-Apply-Combine, агрегация через agg(). Разбор всех конструкций на примерах.</div>
+    <span class="card-tag">Теория</span>
+  </a>
+  
+  <a href="Сводные таблицы.html" class="menu-card card-pivot">
+    <div class="card-icon">📊</div>
+    <div class="card-title">Сводные таблицы</div>
+    <div class="card-desc">pivot_table — двумерная группировка. Параметры index, columns, values, aggfunc. Сравнение с groupby.</div>
+    <span class="card-tag">Теория</span>
+  </a>
+  
+  <a href="Шпаргалка фильтрация и группировка.html" class="menu-card card-cheat">
+    <div class="card-icon">📋</div>
+    <div class="card-title">Шпаргалка</div>
+    <div class="card-desc">Алгоритм сборки цепочки: что сначала, что потом. Типичные паттерны, частые ошибки и чек-лист.</div>
+    <span class="card-tag">Справочник</span>
+  </a>
+  
+  <a href="Тренажер Цепочки методов.html" class="menu-card card-trainer">
+    <div class="card-icon">🧩</div>
+    <div class="card-title">Тренажёр</div>
+    <div class="card-desc">Интерактивная практика. Собирайте цепочки методов из блоков, получайте подсказки и проверяйте ответы.</div>
+    <span class="card-tag">Практика</span>
+  </a>
+  
+</div>
+
+<footer>
+  <p>Нажмите на карточку, чтобы открыть материал</p>
+  <div class="hint">💡 Стиль: неяркий неон · навигация кликом</div>
+</footer>
+
+</body>
+</html>
