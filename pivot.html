@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>Сводные таблицы в Pandas: pivot_table</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  
+  body {
+    font-family: 'Segoe UI', Tahoma, sans-serif;
+    background: #0d1117;
+    color: #e6edf3;
+    overflow: hidden;
+    height: 100vh;
+  }
+  
+  .slide {
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%; height: 100vh;
+    padding: 50px 70px;
+    display: none;
+    flex-direction: column;
+    justify-content: center;
+    background: linear-gradient(135deg, #0d1117 0%, #161b22 100%);
+    opacity: 0;
+    transition: opacity 0.6s ease;
+    overflow-y: auto;
+  }
+  
+  .slide.active {
+    display: flex;
+    opacity: 1;
+  }
+  
+  h1 {
+    font-size: 3em;
+    color: #7ee8fa;
+    text-shadow: 0 0 20px rgba(126, 232, 250, 0.4);
+    margin-bottom: 20px;
+    font-weight: 300;
+    letter-spacing: 2px;
+  }
+  
+  h2 {
+    font-size: 2.2em;
+    color: #b4a7ff;
+    text-shadow: 0 0 15px rgba(180, 167, 255, 0.4);
+    margin-bottom: 25px;
+    font-weight: 400;
+    border-bottom: 1px solid rgba(180, 167, 255, 0.3);
+    padding-bottom: 12px;
+  }
+  
+  h3 {
+    font-size: 1.4em;
+    color: #f9a8d4;
+    text-shadow: 0 0 10px rgba(249, 168, 212, 0.3);
+    margin: 18px 0 10px;
+    font-weight: 400;
+  }
+  
+  p, li {
+    font-size: 1.1em;
+    line-height: 1.7;
+    color: #c9d1d9;
+    margin-bottom: 10px;
+  }
+  
+  ul { padding-left: 28px; }
+  
+  code, .code {
+    font-family: 'Consolas', 'Monaco', monospace;
+    background: rgba(110, 118, 129, 0.15);
+    border: 1px solid rgba(126, 232, 250, 0.2);
+    border-radius: 6px;
+    padding: 2px 8px;
+    color: #7ee8fa;
+    font-size: 0.95em;
+    box-shadow: 0 0 8px rgba(126, 232, 250, 0.1);
+  }
+  
+  pre {
+    background: #0a0e13;
+    border: 1px solid rgba(180, 167, 255, 0.25);
+    border-radius: 10px;
+    padding: 18px 22px;
+    margin: 12px 0;
+    overflow-x: auto;
+    box-shadow: 0 0 20px rgba(180, 167, 255, 0.08);
+  }
+  
+  pre code {
+    background: transparent;
+    border: none;
+    padding: 0;
+    color: #e6edf3;
+    font-size: 1em;
+    line-height: 1.6;
+  }
+  
+  .keyword { color: #ff79c6; }
+  .string { color: #a5d6a7; }
+  .func { color: #7ee8fa; }
+  .comment { color: #6a737d; font-style: italic; }
+  .param { color: #ffd580; }
+  
+  .grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 30px;
+    align-items: start;
+  }
+  
+  .card {
+    background: rgba(22, 27, 34, 0.7);
+    border: 1px solid rgba(126, 232, 250, 0.2);
+    border-radius: 12px;
+    padding: 18px 22px;
+    box-shadow: 0 0 20px rgba(126, 232, 250, 0.05);
+  }
+  
+  .highlight {
+    color: #ffd580;
+    text-shadow: 0 0 8px rgba(255, 213, 128, 0.3);
+    font-weight: 500;
+  }
+  
+  .title-slide {
+    text-align: center;
+    justify-content: center;
+    align-items: center;
+  }
+  
+  .title-slide h1 {
+    font-size: 3.5em;
+    margin-bottom: 25px;
+  }
+  
+  .title-slide .subtitle {
+    font-size: 1.5em;
+    color: #b4a7ff;
+    font-weight: 300;
+  }
+  
+  /* Таблица-пример */
+  .example-table {
+    border-collapse: collapse;
+    margin: 15px auto;
+    font-family: 'Consolas', monospace;
+    font-size: 0.95em;
+  }
+  
+  .example-table th {
+    background: rgba(180, 167, 255, 0.2);
+    color: #b4a7ff;
+    padding: 10px 16px;
+    border: 1px solid rgba(180, 167, 255, 0.3);
+    font-weight: 500;
+  }
+  
+  .example-table td {
+    padding: 8px 16px;
+    border: 1px solid rgba(110, 118, 129, 0.3);
+    text-align: center;
+  }
+  
+  .example-table tr:nth-child(even) td {
+    background: rgba(22, 27, 34, 0.4);
+  }
+  
+  .example-table .nan {
+    color: #ff6b6b;
+    font-style: italic;
+  }
+  
+  /* Схема параметров */
+  .param-box {
+    background: rgba(22, 27, 34, 0.6);
+    border-left: 3px solid #7ee8fa;
+    padding: 12px 18px;
+    border-radius: 0 8px 8px 0;
+    margin: 10px 0;
+  }
+  
+  .param-box.purple { border-left-color: #b4a7ff; }
+  .param-box.pink { border-left-color: #f9a8d4; }
+  .param-box.yellow { border-left-color: #ffd580; }
+  
+  .param-box code {
+    font-size: 1em;
+    color: #7ee8fa;
+  }
+  
+  .param-box.purple code { color: #b4a7ff; }
+  .param-box.pink code { color: #f9a8d4; }
+  .param-box.yellow code { color: #ffd580; }
+  
+  .summary-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 18px;
+    margin-top: 15px;
+  }
+  
+  .summary-item {
+    background: rgba(22, 27, 34, 0.6);
+    border-left: 3px solid #7ee8fa;
+    padding: 14px 18px;
+    border-radius: 0 8px 8px 0;
+  }
+  
+  .summary-item h4 {
+    color: #7ee8fa;
+    font-size: 1.15em;
+    margin-bottom: 6px;
+    font-family: 'Consolas', monospace;
+  }
+  
+  .summary-item p {
+    font-size: 0.98em;
+    margin: 0;
+  }
+  
+  .vs-box {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    gap: 20px;
+    align-items: center;
+    margin: 15px 0;
+  }
+  
+  .vs-divider {
+    font-size: 2em;
+    color: #6a737d;
+    text-align: center;
+  }
+  
+  .nav-hint {
+    position: fixed;
+    bottom: 20px;
+    right: 30px;
+    color: #6a737d;
+    font-size: 0.9em;
+    z-index: 100;
+  }
+  
+  .nav-hint span {
+    display: inline-block;
+    padding: 4px 10px;
+    border: 1px solid #6a737d;
+    border-radius: 4px;
+    margin: 0 3px;
+  }
+  
+  .counter {
+    position: fixed;
+    bottom: 20px;
+    left: 30px;
+    color: #6a737d;
+    font-size: 0.9em;
+    z-index: 100;
+  }
+  
+  .progress {
+    position: fixed;
+    top: 0; left: 0;
+    height: 3px;
+    background: linear-gradient(90deg, #7ee8fa, #b4a7ff, #f9a8d4);
+    transition: width 0.4s ease;
+    z-index: 200;
+    box-shadow: 0 0 10px rgba(126, 232, 250, 0.5);
+  }
+  
+  .arrow { color: #7ee8fa; font-size: 1.2em; }
+  
+  .tip {
+    background: rgba(255, 213, 128, 0.08);
+    border-left: 3px solid #ffd580;
+    padding: 12px 18px;
+    border-radius: 0 8px 8px 0;
+    margin: 15px 0;
+    font-size: 0.98em;
+  }
+  
+  .tip strong { color: #ffd580; }
+  
+  .diagram {
+    background: rgba(10, 14, 19, 0.8);
+    border: 1px solid rgba(126, 232, 250, 0.25);
+    border-radius: 12px;
+    padding: 20px;
+    margin: 15px 0;
+    text-align: center;
+  }
+  
+  .diagram-row {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 15px;
+    margin: 10px 0;
+    flex-wrap: wrap;
+  }
+  
+  .diagram-box {
+    padding: 10px 18px;
+    border-radius: 8px;
+    font-family: 'Consolas', monospace;
+    font-size: 0.95em;
+  }
+  
+  .diagram-box.index {
+    background: rgba(180, 167, 255, 0.15);
+    border: 2px solid #b4a7ff;
+    color: #b4a7ff;
+  }
+  
+  .diagram-box.columns {
+    background: rgba(249, 168, 212, 0.15);
+    border: 2px solid #f9a8d4;
+    color: #f9a8d4;
+  }
+  
+  .diagram-box.values {
+    background: rgba(165, 214, 167, 0.15);
+    border: 2px solid #a5d6a7;
+    color: #a5d6a7;
+  }
+  
+  .diagram-box.agg {
+    background: rgba(255, 213, 128, 0.15);
+    border: 2px solid #ffd580;
+    color: #ffd580;
+  }
+  
+  .diagram-label {
+    color: #6a737d;
+    font-size: 0.85em;
+  }
+</style>
+</head>
+<body>
+
+<div class="progress" id="progress"></div>
+
+<!-- Слайд 1: Титульный -->
+<div class="slide title-slide active">
+  <h1>Сводные таблицы</h1>
+  <p class="subtitle">pivot_table в Pandas</p>
+  <p style="margin-top: 50px; color: #6a737d; font-size: 1em;">
+    Как превратить плоскую таблицу в двумерный отчёт
+  </p>
+</div>
+
+<!-- Слайд 2: Проблема -->
+<div class="slide">
+  <h2>Зачем нужна сводная таблица?</h2>
+  <p>Представьте: у вас таблица с тысячами приложений. Нужно узнать:</p>
+  <p><span class="highlight">«Какой максимальный рейтинг в каждой категории для каждой возрастной группы?»</span></p>
+  
+  <h3>Два измерения одновременно:</h3>
+  <div class="grid-2">
+    <div class="card">
+      <h3 style="margin-top:0">📊 Категории</h3>
+      <p>EDUCATION, FAMILY, GAME, FINANCE...</p>
+    </div>
+    <div class="card">
+      <h3 style="margin-top:0">👥 Возраст</h3>
+      <p>Everyone, Teen, Mature 17+...</p>
+    </div>
+  </div>
+  
+  <p style="margin-top: 20px;"><code>groupby</code> даёт одно измерение. <span class="highlight"><code>pivot_table</code> даёт сразу два</span> — строки и столбцы.</p>
+</div>
+
+<!-- Слайд 3: Визуальный пример -->
+<div class="slide">
+  <h2>Как выглядит сводная таблица</h2>
+  <p>Обычная таблица → сводная таблица:</p>
+  
+  <div class="grid-2">
+    <div>
+      <h3 style="color:#6a737d; font-size:1em; text-shadow:none;">Исходные данные:</h3>
+      <table class="example-table">
+        <tr><th>Category</th><th>Age</th><th>Reviews</th></tr>
+        <tr><td>GAME</td><td>Teen</td><td>1500</td></tr>
+        <tr><td>GAME</td><td>Everyone</td><td>800</td></tr>
+        <tr><td>EDUCATION</td><td>Teen</td><td>300</td></tr>
+        <tr><td>EDUCATION</td><td>Everyone</td><td>1200</td></tr>
+        <tr><td>GAME</td><td>Mature</td><td>500</td></tr>
+      </table>
+    </div>
+    <div>
+      <h3 style="color:#b4a7ff; font-size:1em;">Сводная (pivot_table):</h3>
+      <table class="example-table">
+        <tr><th></th><th>Teen</th><th>Everyone</th><th>Mature</th></tr>
+        <tr><th>GAME</th><td>1500</td><td>800</td><td>500</td></tr>
+        <tr><th>EDUCATION</th><td>300</td><td>1200</td><td class="nan">NaN</td></tr>
+      </table>
+    </div>
+  </div>
+  
+  <div class="tip">
+    <strong>Суть:</strong> категории → строки, возраст → столбцы, значения → на пересечении.
+  </div>
+</div>
+
+<!-- Слайд 4: Синтаксис -->
+<div class="slide">
+  <h2>Синтаксис <code>pivot_table()</code></h2>
+  
+  <pre><code>df.pivot_table(
+    index=<span class="param">'Content Rating'</span>,       <span class="comment"># что в строках</span>
+    columns=<span class="param">'Category'</span>,              <span class="comment"># что в столбцах</span>
+    values=<span class="param">'Reviews'</span>,                <span class="comment"># что считаем</span>
+    aggfunc=<span class="param">'max'</span>                    <span class="comment"># как агрегируем</span>
+)</code></pre>
+  
+  <h3>Четыре параметра — четыре вопроса:</h3>
+  <div class="param-box">
+    <code>index</code> — <span class="highlight">по чему разбить на строки?</span> (первое измерение)
+  </div>
+  <div class="param-box purple">
+    <code>columns</code> — <span class="highlight">по чему разбить на столбцы?</span> (второе измерение)
+  </div>
+  <div class="param-box pink">
+    <code>values</code> — <span class="highlight">какие числа берём?</span> (что агрегируем)
+  </div>
+  <div class="param-box yellow">
+    <code>aggfunc</code> — <span class="highlight">как считаем?</span> (max, mean, sum, min...)
+  </div>
+</div>
+
+<!-- Слайд 5: Разбор параметров -->
+<div class="slide">
+  <h2>Разбор параметров</h2>
+  
+  <div class="diagram">
+    <div class="diagram-row">
+      <div class="diagram-label">index →</div>
+      <div class="diagram-box index">'Content Rating'</div>
+      <div class="diagram-label">↓ строки</div>
+    </div>
+    <div class="diagram-row">
+      <div class="diagram-label">columns →</div>
+      <div class="diagram-box columns">'Category'</div>
+      <div class="diagram-label">→ столбцы</div>
+    </div>
+    <div class="diagram-row">
+      <div class="diagram-label">values →</div>
+      <div class="diagram-box values">'Reviews'</div>
+      <div class="diagram-label">= числа в ячейках</div>
+    </div>
+    <div class="diagram-row">
+      <div class="diagram-label">aggfunc →</div>
+      <div class="diagram-box agg">'max'</div>
+      <div class="diagram-label">= максимум в каждой ячейке</div>
+    </div>
+  </div>
+  
+  <div class="tip">
+    <strong>Аналогия:</strong> сводная таблица — это как перекрёсток. <code>index</code> и <code>columns</code> задают оси, <code>values</code> — что лежит на пересечении, <code>aggfunc</code> — как это «что» сворачивается в одно число.
+  </div>
+</div>
+
+<!-- Слайд 6: Пример из задания -->
+<div class="slide">
+  <h2>Пример из задания</h2>
+  <p>Найти максимальное количество отзывов для EDUCATION, FAMILY, GAME по возрастным группам.</p>
+  
+  <pre><code>temp = df.pivot_table(
+    index=<span class="string">'Content Rating'</span>,
+    columns=<span class="string">'Category'</span>,
+    values=<span class="string">'Reviews'</span>,
+    aggfunc=<span class="string">'max'</span>
+)
+print(temp[[<span class="string">'EDUCATION'</span>, <span class="string">'FAMILY'</span>, <span class="string">'GAME'</span>]])</code></pre>
+  
+  <h3>Результат:</h3>
+  <table class="example-table">
+    <tr><th>Content Rating</th><th>EDUCATION</th><th>FAMILY</th><th>GAME</th></tr>
+    <tr><th>Everyone</th><td>2500000</td><td>5100000</td><td>6800000</td></tr>
+    <tr><th>Teen</th><td>180000</td><td>920000</td><td>3400000</td></tr>
+    <tr><th>Mature 17+</th><td>45000</td><td>120000</td><td>890000</td></tr>
+    <tr><th>Adults 18+</th><td>12000</td><td>35000</td><td>180000</td></tr>
+  </table>
+  
+  <p><span class="arrow">→</span> Видно, в какой возрастной группе приложение получило больше всего отзывов.</p>
+</div>
+
+<!-- Слайд 7: NaN в сводных таблицах -->
+<div class="slide">
+  <h2>Что такое NaN в сводных таблицах?</h2>
+  <p><code>NaN</code> (Not a Number) появляется, когда <span class="highlight">в данной комбинации групп нет данных</span>.</p>
+  
+  <h3>Пример:</h3>
+  <table class="example-table">
+    <tr><th></th><th>EDUCATION</th><th>GAME</th></tr>
+    <tr><th>Everyone</th><td>2500000</td><td>6800000</td></tr>
+    <tr><th>Adults 18+</th><td class="nan">NaN</td><td>180000</td></tr>
+  </table>
+  
+  <div class="tip">
+    <strong>Почему NaN?</strong> В категории EDUCATION нет ни одного приложения для Adults 18+. Поэтому максимум считать не из чего.
+  </div>
+  
+  <h3>Как использовать NaN:</h3>
+  <pre><code><span class="comment"># Найти категории, где есть приложения для всех возрастов</span>
+<span class="comment"># → там, где нет NaN ни в одной ячейке</span>
+
+<span class="comment"># Найти категории БЕЗ всех возрастных групп</span>
+<span class="comment"># → там, где есть хотя бы один NaN</span></code></pre>
+</div>
+
+<!-- Слайд 8: pivot_table vs groupby -->
+<div class="slide">
+  <h2>pivot_table vs groupby</h2>
+  
+  <div class="vs-box">
+    <div class="card">
+      <h3 style="margin-top:0; color:#b4a7ff">groupby</h3>
+      <ul>
+        <li>Одно или несколько измерений</li>
+        <li>Результат — <span class="highlight">длинная таблица</span></li>
+        <li>Хорошо для одного признака</li>
+        <li>Проще синтаксис</li>
+      </ul>
+      <pre><code>df.groupby(<span class="string">'Type'</span>)[<span class="string">'Rating'</span>].mean()</code></pre>
+    </div>
+    
+    <div class="vs-divider">⚡</div>
+    
+    <div class="card">
+      <h3 style="margin-top:0; color:#f9a8d4">pivot_table</h3>
+      <ul>
+        <li>Два измерения одновременно</li>
+        <li>Результат — <span class="highlight">двумерная матрица</span></li>
+        <li>Хорошо для сравнения</li>
+        <li>Удобен для визуального анализа</li>
+      </ul>
+      <pre><code>df.pivot_table(
+  index=<span class="string">'Type'</span>,
+  columns=<span class="string">'Category'</span>,
+  values=<span class="string">'Rating'</span>,
+  aggfunc=<span class="string">'mean'</span>
+)</code></pre>
+    </div>
+  </div>
+  
+  <div class="tip">
+    <strong>Правило:</strong> одно измерение → <code>groupby</code>, два измерения → <code>pivot_table</code>.
+  </div>
+</div>
+
+<!-- Слайд 9: Бонусная задача -->
+<div class="slide">
+  <h2>Бонус: поиск «неполных» категорий</h2>
+  <p>Найти категории бесплатных приложений, где <span class="highlight">не все возрастные группы представлены</span>.</p>
+  
+  <pre><code>df[df[<span class="string">'Type'</span>] == <span class="string">'Free'</span>].pivot_table(
+    index=<span class="string">'Category'</span>,
+    columns=<span class="string">'Content Rating'</span>,
+    values=<span class="string">'Reviews'</span>,
+    aggfunc=<span class="string">'mean'</span>
+)</code></pre>
+  
+  <h3>Как искать пропуски:</h3>
+  <ul>
+    <li>Смотрим на таблицу — где есть <code>NaN</code>, там нет данных</li>
+    <li>Категория с хотя бы одним <code>NaN</code> → <span class="highlight">неполная</span></li>
+    <li>Категория без <code>NaN</code> → приложения есть для всех возрастов</li>
+  </ul>
+  
+  <div class="tip">
+    <strong>Идея:</strong> сводная таблица сразу показывает «дыры» в данных — это её сильная сторона для разведочного анализа.
+  </div>
+</div>
+
+<!-- Слайд 10: Частые ошибки -->
+<div class="slide">
+  <h2>Частые ошибки</h2>
+  
+  <div class="card" style="margin-bottom: 15px;">
+    <h3 style="color:#ff6b6b; margin-top:0">❌ Забыли <code>values</code></h3>
+    <p>Без <code>values</code> pandas попытается агрегировать <em>все</em> числовые столбцы — получится огромная таблица.</p>
+  </div>
+  
+  <div class="card" style="margin-bottom: 15px;">
+    <h3 style="color:#ff6b6b; margin-top:0">❌ Перепутали <code>index</code> и <code>columns</code></h3>
+    <p>Таблица «перевёрнута» — строки и столбцы поменялись местами. Данные те же, но читать неудобно.</p>
+  </div>
+  
+  <div class="card" style="margin-bottom: 15px;">
+    <h3 style="color:#ff6b6b; margin-top:0">❌ Не тот <code>aggfunc</code></h3>
+    <p><code>mean</code> вместо <code>max</code> — и ответ совсем другой. Всегда проверяйте, какая функция нужна по условию.</p>
+  </div>
+  
+  <div class="card">
+    <h3 style="color:#ff6b6b; margin-top:0">❌ Забыли фильтр перед pivot</h3>
+    <p>Если нужны только платные приложения — сначала <code>df[df['Type']=='Paid']</code>, потом <code>pivot_table</code>.</p>
+  </div>
+</div>
+
+<!-- Слайд 11: Саммари -->
+<div class="slide">
+  <h2>Саммари</h2>
+  <div class="summary-grid">
+    <div class="summary-item">
+      <h4>pivot_table()</h4>
+      <p>Сводная таблица — двумерная группировка</p>
+    </div>
+    <div class="summary-item">
+      <h4>index</h4>
+      <p>Столбец → строки сводной таблицы</p>
+    </div>
+    <div class="summary-item">
+      <h4>columns</h4>
+      <p>Столбец → колонки сводной таблицы</p>
+    </div>
+    <div class="summary-item">
+      <h4>values</h4>
+      <p>Какие числа агрегируем в ячейках</p>
+    </div>
+    <div class="summary-item">
+      <h4>aggfunc</h4>
+      <p>Функция: max, mean, min, sum, median...</p>
+    </div>
+    <div class="summary-item">
+      <h4>NaN</h4>
+      <p>Нет данных в этой комбинации групп</p>
+    </div>
+    <div class="summary-item">
+      <h4>vs groupby</h4>
+      <p>pivot — для двух измерений, groupby — для одного</p>
+    </div>
+    <div class="summary-item">
+      <h4>Порядок</h4>
+      <p>Сначала фильтр → потом pivot_table</p>
+    </div>
+  </div>
+</div>
+
+<!-- Слайд 12: Финальный -->
+<div class="slide title-slide">
+  <h1>Спасибо!</h1>
+  <p class="subtitle">pivot_table = два измерения + агрегат</p>
+  <p style="margin-top: 50px; color: #6a737d; font-size: 1em;">
+    Используйте стрелки ← → для навигации
+  </p>
+</div>
+
+<div class="counter" id="counter">1 / 12</div>
+<div class="nav-hint">
+  <span>←</span> <span>→</span> для навигации
+</div>
+
+<script>
+  const slides = document.querySelectorAll('.slide');
+  const counter = document.getElementById('counter');
+  const progress = document.getElementById('progress');
+  let current = 0;
+  
+  function showSlide(n) {
+    slides[current].classList.remove('active');
+    current = (n + slides.length) % slides.length;
+    slides[current].classList.add('active');
+    counter.textContent = (current + 1) + ' / ' + slides.length;
+    progress.style.width = ((current + 1) / slides.length * 100) + '%';
+  }
+  
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowRight' || e.key === ' ') {
+      showSlide(current + 1);
+    } else if (e.key === 'ArrowLeft') {
+      showSlide(current - 1);
+    } else if (e.key === 'Home') {
+      showSlide(0);
+    } else if (e.key === 'End') {
+      showSlide(slides.length - 1);
+    }
+  });
+  
+  showSlide(0);
+</script>
+
+</body>
+</html>
