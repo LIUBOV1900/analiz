@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>Шпаргалка · Pandas · Что меняет DataFrame</title>
+<style>
+:root{
+  --bg:#0b0f14;--bg2:#111823;--card:#131b26;--line:#1f2a38;
+  --txt:#cdd6e0;--dim:#8593a3;--muted:#5d6b7a;
+  --cy:#6fd3c7;--vi:#a894d6;--pk:#d69ab0;--gn:#7ed6a2;--rd:#e08b8b;--yl:#e6c878;
+  --glow-cy:0 0 12px rgba(111,211,199,.25);--glow-vi:0 0 12px rgba(168,148,214,.22);
+  --glow-gn:0 0 12px rgba(126,214,162,.25);--glow-rd:0 0 12px rgba(224,139,139,.25);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:
+  radial-gradient(900px 500px at 15% -10%, rgba(111,211,199,.07), transparent 60%),
+  radial-gradient(900px 500px at 90% 110%, rgba(168,148,214,.07), transparent 60%),
+  var(--bg);color:var(--txt);font-family:"Segoe UI",Roboto,system-ui,sans-serif;min-height:100vh;padding:24px}
+.mono,code,pre{font-family:"JetBrains Mono",Consolas,"Courier New",monospace}
+
+.wrap{max-width:1200px;margin:0 auto}
+header{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:14px}
+header h1{font-size:24px;font-weight:600;letter-spacing:-.3px}
+header h1 span{color:var(--cy);text-shadow:var(--glow-cy)}
+.tag{display:inline-block;font-size:11px;letter-spacing:.16em;text-transform:uppercase;
+  color:var(--vi);border:1px solid rgba(168,148,214,.3);border-radius:20px;padding:4px 12px;box-shadow:var(--glow-vi)}
+
+/* главное правило */
+.rule{background:linear-gradient(135deg,rgba(111,211,199,.08),rgba(168,148,214,.06));
+  border:1px solid rgba(111,211,199,.3);border-radius:14px;padding:18px 22px;margin-bottom:18px;
+  box-shadow:var(--glow-cy)}
+.rule h2{font-size:15px;color:var(--cy);text-transform:uppercase;letter-spacing:.1em;margin-bottom:10px;font-weight:600}
+.rule p{font-size:16px;line-height:1.7;color:#e6edf4}
+.rule b{color:#fff;font-weight:600}
+.rule code{background:#0a0e14;border:1px solid var(--line);border-radius:5px;padding:1px 7px;font-size:14px;color:var(--pk)}
+
+/* две колонки */
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:18px}
+@media(max-width:800px){.grid{grid-template-columns:1fr}}
+
+.col{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px 22px}
+.col.yes{border-color:rgba(126,214,162,.35)}
+.col.no{border-color:rgba(224,139,139,.3)}
+.col h3{font-size:16px;font-weight:600;margin-bottom:4px;display:flex;align-items:center;gap:10px}
+.col.yes h3{color:var(--gn);text-shadow:var(--glow-gn)}
+.col.no h3{color:var(--rd);text-shadow:var(--glow-rd)}
+.col .lead{font-size:13.5px;color:var(--dim);margin-bottom:14px;line-height:1.6}
+
+.item{background:var(--bg2);border:1px solid var(--line);border-radius:9px;padding:12px 14px;margin-bottom:10px}
+.item:last-child{margin-bottom:0}
+.item .name{font-size:14.5px;color:#e6edf4;font-weight:600;margin-bottom:6px;display:flex;align-items:center;gap:8px}
+.item .name .badge{font-size:10px;padding:2px 8px;border-radius:10px;text-transform:uppercase;letter-spacing:.08em;font-weight:500}
+.col.yes .badge{background:rgba(126,214,162,.12);color:var(--gn);border:1px solid rgba(126,214,162,.3)}
+.col.no .badge{background:rgba(224,139,139,.1);color:var(--rd);border:1px solid rgba(224,139,139,.25)}
+.item pre{background:#0a0e14;border-left:2px solid var(--cy);border-radius:6px;padding:8px 12px;
+  font-size:13.5px;line-height:1.65;overflow:auto;margin-top:6px}
+.col.no .item pre{border-left-color:var(--rd)}
+.item .desc{font-size:13.5px;color:var(--dim);line-height:1.6;margin-top:4px}
+
+.kw{color:var(--vi)}.fn{color:var(--cy)}.st{color:var(--pk)}.nu{color:#d8c48a}.cm{color:#5d6b7a}
+
+/* проверка */
+.check{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px 22px;margin-bottom:18px}
+.check h3{font-size:16px;color:var(--cy);text-shadow:var(--glow-cy);margin-bottom:14px;font-weight:600}
+.q{display:grid;grid-template-columns:auto 1fr;gap:14px;align-items:flex-start;margin-bottom:12px;
+  padding:12px 14px;background:var(--bg2);border-radius:9px;border:1px solid var(--line)}
+.q:last-child{margin-bottom:0}
+.q .num{flex:0 0 28px;height:28px;border-radius:50%;display:grid;place-items:center;
+  font-size:13px;background:rgba(111,211,199,.12);color:var(--cy);border:1px solid rgba(111,211,199,.35);font-weight:600}
+.q .text{font-size:14.5px;line-height:1.65;color:#e6edf4}
+.q .text code{background:#0a0e14;border:1px solid var(--line);border-radius:5px;padding:1px 6px;font-size:13px;color:var(--pk)}
+.q .text b{color:#fff;font-weight:600}
+
+/* ловушка */
+.trap{background:linear-gradient(135deg,rgba(224,139,139,.06),rgba(230,200,120,.04));
+  border:1px solid rgba(230,200,120,.3);border-radius:14px;padding:20px 22px}
+.trap h3{font-size:16px;color:var(--yl);margin-bottom:14px;font-weight:600;display:flex;align-items:center;gap:10px}
+.rows{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:700px){.rows{grid-template-columns:1fr}}
+.trap .ex{background:#0a0e14;border-radius:9px;padding:12px 14px;border:1px solid var(--line)}
+.trap .ex.bad{border-left:3px solid var(--rd)}
+.trap .ex.good{border-left:3px solid var(--gn)}
+.trap .ex .lbl{font-size:11px;text-transform:uppercase;letter-spacing:.1em;margin-bottom:8px;font-weight:600}
+.trap .ex.bad .lbl{color:var(--rd)}
+.trap .ex.good .lbl{color:var(--gn)}
+.trap .ex pre{background:transparent;border:none;padding:0;margin:0;font-size:13.5px;line-height:1.7;box-shadow:none}
+.trap .ex .note{font-size:13px;color:var(--dim);margin-top:8px;line-height:1.55}
+
+footer{margin-top:18px;text-align:center;font-size:12px;color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <span class="tag">Шпаргалка · Pandas</span>
+      <h1>Что <span>меняет</span> DataFrame</h1>
+    </div>
+    <div style="font-size:13px;color:var(--dim)">Модуль 3 · Урок 3 · Очистка данных</div>
+  </header>
+
+  <!-- главное правило -->
+  <div class="rule">
+    <h2>🔑 Главное правило</h2>
+    <p>В Pandas есть <b>два способа</b> изменить исходный DataFrame: <br>
+    ① <b>Перезаписать столбец</b> — присвоить новое значение тому же имени (<code>df['col'] = ...</code>)<br>
+    ② <b>Использовать <code>inplace=True</code></b> — сказать методу «измени данные прямо здесь».<br>
+    Если ни то, ни другое не сделано — исходный DataFrame <b>остаётся нетронутым</b>, а метод возвращает копию.</p>
+  </div>
+
+  <!-- две колонки -->
+  <div class="grid">
+
+    <!-- МЕНЯЕТ -->
+    <div class="col yes">
+      <h3>✅ МЕНЯЕТ исходный DataFrame</h3>
+      <p class="lead">Эти действия сохраняют изменения в <code>df</code></p>
+
+      <div class="item">
+        <div class="name">fillna() + inplace <span class="badge">замена NaN</span></div>
+        <pre><span class="fn">df</span>[<span class="st">'Rating'</span>].<span class="fn">fillna</span>(<span class="nu">-1</span>, <span class="kw">inplace</span>=<span class="kw">True</span>)</pre>
+        <div class="desc">Пустые значения заменяются на <code>-1</code> прямо в <code>df</code>.</div>
+      </div>
+
+      <div class="item">
+        <div class="name">dropna() + inplace <span class="badge">удаление строк</span></div>
+        <pre><span class="fn">df</span>.<span class="fn">dropna</span>(<span class="kw">inplace</span>=<span class="kw">True</span>)</pre>
+        <div class="desc">Удаляет строки с хотя бы одним NaN. Было 10840 → стало 9360.</div>
+      </div>
+
+      <div class="item">
+        <div class="name">Перезапись через apply() <span class="badge">смена типа</span></div>
+        <pre><span class="fn">df</span>[<span class="st">'Reviews'</span>] = <span class="fn">df</span>[<span class="st">'Reviews'</span>].<span class="fn">apply</span>(<span class="fn">int</span>)
+<span class="fn">df</span>[<span class="st">'Price'</span>] = <span class="fn">df</span>[<span class="st">'Price'</span>].<span class="fn">apply</span>(make_price)</pre>
+        <div class="desc">Именно <b>знак <code>=</code></b> и то же имя столбца слева делают изменения постоянными.</div>
+      </div>
+
+      <div class="item">
+        <div class="name">Создание нового столбца <span class="badge">feature eng.</span></div>
+        <pre><span class="fn">df</span>[<span class="st">'Profit'</span>] = <span class="fn">df</span>[<span class="st">'Installs'</span>] * <span class="fn">df</span>[<span class="st">'Price'</span>]
+<span class="fn">df</span>[<span class="st">'Num_genres'</span>] = <span class="fn">df</span>[<span class="st">'Genres'</span>].<span class="fn">apply</span>(count_genres)</pre>
+        <div class="desc">Добавляется новый столбец — <code>df</code> тоже меняется.</div>
+      </div>
+
+      <div class="item">
+        <div class="name">replace() + inplace <span class="badge">замена значений</span></div>
+        <pre><span class="fn">df</span>[<span class="st">'Installs'</span>].<span class="fn">replace</span>(<span class="st">','</span>, <span class="st">''</span>, <span class="kw">regex</span>=<span class="kw">True</span>, <span class="kw">inplace</span>=<span class="kw">True</span>)</pre>
+        <div class="desc">Удаляет запятые из строк прямо в столбце.</div>
+      </div>
+    </div>
+
+    <!-- НЕ МЕНЯЕТ -->
+    <div class="col no">
+      <h3>❌ НЕ МЕНЯЕТ исходный DataFrame</h3>
+      <p class="lead">Эти методы возвращают <b>новый объект</b>, <code>df</code> остаётся прежним</p>
+
+      <div class="item">
+        <div class="name">info() / head() / tail() <span class="badge">обзор</span></div>
+        <pre><span class="fn">df</span>.<span class="fn">info</span>()
+<span class="fn">df</span>.<span class="fn">head</span>()
+<span class="fn">df</span>.<span class="fn">tail</span>()</pre>
+        <div class="desc">Просто показывают данные. Ничего не меняют.</div>
+      </div>
+
+      <div class="item">
+        <div class="name">describe() / value_counts() <span class="badge">статистика</span></div>
+        <pre><span class="fn">df</span>.<span class="fn">describe</span>()
+<span class="fn">df</span>[<span class="st">'Category'</span>].<span class="fn">value_counts</span>()</pre>
+        <div class="desc">Возвращают новый DataFrame / Series со статистикой.</div>
+      </div>
+
+      <div class="item">
+        <div class="name">groupby() / pivot_table() <span class="badge">группировка</span></div>
+        <pre><span class="fn">df</span>.<span class="fn">groupby</span>(<span class="st">'Type'</span>)[<span class="st">'Rating'</span>].<span class="fn">mean</span>()
+<span class="fn">df</span>.<span class="fn">pivot_table</span>(...)</pre>
+        <div class="desc">Возвращают сводные таблицы, но <code>df</code> не трогают.</div>
+      </div>
+
+      <div class="item">
+        <div class="name">Фильтрация df[...] <span class="badge">копия</span></div>
+        <pre><span class="fn">df</span>[<span class="fn">df</span>[<span class="st">'Rating'</span>] &gt; <span class="nu">4.9</span>]
+<span class="fn">pd</span>.<span class="fn">isnull</span>(<span class="fn">df</span>[<span class="st">'Rating'</span>])</pre>
+        <div class="desc">Возвращают отфильтрованную копию / Series с True/False.</div>
+      </div>
+
+      <div class="item">
+        <div class="name">fillna() / dropna() БЕЗ inplace <span class="badge">ловушка!</span></div>
+        <pre><span class="fn">df</span>[<span class="st">'Rating'</span>].<span class="fn">fillna</span>(<span class="nu">-1</span>)     <span class="cm"># ❌ df не изменится</span>
+<span class="fn">df</span>.<span class="fn">dropna</span>()                <span class="cm"># ❌ df не изменится</span></pre>
+        <div class="desc">Результат «улетает в никуда». Нужно либо <code>inplace=True</code>, либо присваивание.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- два вопроса-проверки -->
+  <div class="check">
+    <h3>🔍 Шпаргалка-проверка: задайте себе 2 вопроса</h3>
+    <div class="q">
+      <div class="num">1</div>
+      <div class="text">Есть ли <b>слева от <code>=</code></b> имя столбца <code>df</code>?<br>
+      <code>df['Price'] = ...</code> → ✅ <b>ДА, меняется</b> &nbsp;·&nbsp; <code>x = df['Price'].apply(...)</code> → ❌ <b>НЕТ, <code>df</code> не меняется</b></div>
+    </div>
+    <div class="q">
+      <div class="num">2</div>
+      <div class="text">Есть ли в методе <b><code>inplace=True</code></b>?<br>
+      <code>fillna(-1, inplace=True)</code> → ✅ <b>ДА, меняется</b> &nbsp;·&nbsp; <code>fillna(-1)</code> → ❌ <b>НЕТ, результат нужно присвоить</b></div>
+    </div>
+  </div>
+
+  <!-- ловушка -->
+  <div class="trap">
+    <h3>⚠️ Пример-ловушка из урока</h3>
+    <div class="rows">
+      <div class="ex bad">
+        <div class="lbl">❌ Ошибка: df не изменится</div>
+        <pre><span class="fn">df</span>[<span class="st">'Rating'</span>].<span class="fn">fillna</span>(<span class="nu">-1</span>)</pre>
+        <div class="note">Результат вычислен, но никуда не сохранён. <code>df</code> остался прежним.</div>
+      </div>
+      <div class="ex good">
+        <div class="lbl">✅ Правильно: изменения сохранятся</div>
+        <pre><span class="fn">df</span>[<span class="st">'Rating'</span>].<span class="fn">fillna</span>(<span class="nu">-1</span>, <span class="kw">inplace</span>=<span class="kw">True</span>)
+<span class="cm"># или</span>
+<span class="fn">df</span>[<span class="st">'Rating'</span>] = <span class="fn">df</span>[<span class="st">'Rating'</span>].<span class="fn">fillna</span>(<span class="nu">-1</span>)</pre>
+        <div class="note">Два рабочих способа — выбирайте любой.</div>
+      </div>
+    </div>
+  </div>
+
+  <footer>Шпаргалка по материалам модуля 3 урока 3 · Очистка данных</footer>
+</div>
+</body>
+</html>
