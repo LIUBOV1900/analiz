@@ -1,0 +1,804 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>Тренажёр: Сборка цепочки методов Pandas</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  
+  body {
+    font-family: 'Segoe UI', Tahoma, sans-serif;
+    background: #0d1117;
+    color: #e6edf3;
+    min-height: 100vh;
+    padding: 30px 40px;
+  }
+  
+  h1 {
+    font-size: 2.2em;
+    color: #7ee8fa;
+    text-shadow: 0 0 20px rgba(126, 232, 250, 0.4);
+    text-align: center;
+    margin-bottom: 8px;
+    font-weight: 300;
+    letter-spacing: 2px;
+  }
+  
+  .subtitle {
+    text-align: center;
+    color: #8b949e;
+    margin-bottom: 25px;
+    font-size: 1em;
+  }
+  
+  .progress-bar {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    margin-bottom: 25px;
+  }
+  
+  .progress-dot {
+    width: 40px;
+    height: 6px;
+    background: rgba(110, 118, 129, 0.3);
+    border-radius: 3px;
+    transition: all 0.3s;
+  }
+  
+  .progress-dot.active {
+    background: linear-gradient(90deg, #7ee8fa, #b4a7ff);
+    box-shadow: 0 0 10px rgba(126, 232, 250, 0.5);
+  }
+  
+  .progress-dot.done {
+    background: #a5d6a7;
+    box-shadow: 0 0 8px rgba(165, 214, 167, 0.4);
+  }
+  
+  .task-card {
+    background: rgba(22, 27, 34, 0.7);
+    border: 1px solid rgba(126, 232, 250, 0.25);
+    border-radius: 14px;
+    padding: 25px 30px;
+    margin-bottom: 20px;
+    box-shadow: 0 0 20px rgba(126, 232, 250, 0.08);
+  }
+  
+  .task-number {
+    display: inline-block;
+    background: linear-gradient(135deg, #7ee8fa, #b4a7ff);
+    color: #0d1117;
+    padding: 4px 14px;
+    border-radius: 20px;
+    font-size: 0.85em;
+    font-weight: 600;
+    margin-bottom: 12px;
+  }
+  
+  .task-title {
+    font-size: 1.3em;
+    color: #b4a7ff;
+    text-shadow: 0 0 10px rgba(180, 167, 255, 0.3);
+    margin-bottom: 10px;
+    font-weight: 400;
+  }
+  
+  .task-desc {
+    color: #c9d1d9;
+    line-height: 1.6;
+    font-size: 1em;
+  }
+  
+  .task-desc code {
+    background: rgba(110, 118, 129, 0.2);
+    padding: 2px 7px;
+    border-radius: 4px;
+    color: #7ee8fa;
+    font-family: 'Consolas', monospace;
+    font-size: 0.95em;
+  }
+  
+  .build-area {
+    background: rgba(10, 14, 19, 0.8);
+    border: 2px dashed rgba(180, 167, 255, 0.3);
+    border-radius: 12px;
+    padding: 20px;
+    min-height: 90px;
+    margin-bottom: 20px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    transition: all 0.3s;
+  }
+  
+  .build-area.empty::before {
+    content: "👆 Кликайте на блоки ниже, чтобы собрать цепочку";
+    color: #6a737d;
+    font-style: italic;
+    width: 100%;
+    text-align: center;
+    padding: 15px;
+  }
+  
+  .block {
+    display: inline-flex;
+    align-items: center;
+    padding: 10px 16px;
+    border-radius: 8px;
+    font-family: 'Consolas', 'Monaco', monospace;
+    font-size: 0.95em;
+    cursor: pointer;
+    transition: all 0.2s;
+    user-select: none;
+    border: 1px solid;
+    font-weight: 500;
+  }
+  
+  .block:hover {
+    transform: translateY(-2px);
+  }
+  
+  .block.in-chain:hover {
+    transform: translateY(-2px) scale(0.95);
+    opacity: 0.7;
+  }
+  
+  .block.start {
+    background: rgba(126, 232, 250, 0.12);
+    border-color: #7ee8fa;
+    color: #7ee8fa;
+    box-shadow: 0 0 10px rgba(126, 232, 250, 0.15);
+  }
+  
+  .block.filter {
+    background: rgba(249, 168, 212, 0.12);
+    border-color: #f9a8d4;
+    color: #f9a8d4;
+    box-shadow: 0 0 10px rgba(249, 168, 212, 0.15);
+  }
+  
+  .block.groupby {
+    background: rgba(180, 167, 255, 0.12);
+    border-color: #b4a7ff;
+    color: #b4a7ff;
+    box-shadow: 0 0 10px rgba(180, 167, 255, 0.15);
+  }
+  
+  .block.column {
+    background: rgba(165, 214, 167, 0.12);
+    border-color: #a5d6a7;
+    color: #a5d6a7;
+    box-shadow: 0 0 10px rgba(165, 214, 167, 0.15);
+  }
+  
+  .block.agg {
+    background: rgba(255, 213, 128, 0.12);
+    border-color: #ffd580;
+    color: #ffd580;
+    box-shadow: 0 0 10px rgba(255, 213, 128, 0.15);
+  }
+  
+  .block.post {
+    background: rgba(255, 171, 145, 0.12);
+    border-color: #ffab91;
+    color: #ffab91;
+    box-shadow: 0 0 10px rgba(255, 171, 145, 0.15);
+  }
+  
+  .block.used {
+    opacity: 0.3;
+    cursor: not-allowed;
+  }
+  
+  .block.hint-next {
+    animation: pulse 1.2s infinite;
+    box-shadow: 0 0 20px rgba(255, 213, 128, 0.6);
+  }
+  
+  @keyframes pulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.05); }
+  }
+  
+  .palette {
+    background: rgba(22, 27, 34, 0.5);
+    border: 1px solid rgba(110, 118, 129, 0.3);
+    border-radius: 12px;
+    padding: 20px;
+    margin-bottom: 20px;
+  }
+  
+  .palette-title {
+    color: #8b949e;
+    font-size: 0.9em;
+    margin-bottom: 12px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+  
+  .palette-blocks {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 15px;
+    margin-bottom: 20px;
+    padding: 12px 18px;
+    background: rgba(22, 27, 34, 0.5);
+    border-radius: 10px;
+    font-size: 0.85em;
+  }
+  
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: #8b949e;
+  }
+  
+  .legend-dot {
+    width: 12px;
+    height: 12px;
+    border-radius: 3px;
+  }
+  
+  .controls {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    justify-content: center;
+    margin-bottom: 20px;
+  }
+  
+  .btn {
+    padding: 10px 22px;
+    border-radius: 8px;
+    border: 1px solid;
+    background: transparent;
+    color: inherit;
+    font-family: inherit;
+    font-size: 0.95em;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-weight: 500;
+  }
+  
+  .btn:hover {
+    transform: translateY(-1px);
+  }
+  
+  .btn-check {
+    border-color: #a5d6a7;
+    color: #a5d6a7;
+  }
+  .btn-check:hover {
+    background: rgba(165, 214, 167, 0.15);
+    box-shadow: 0 0 15px rgba(165, 214, 167, 0.3);
+  }
+  
+  .btn-hint {
+    border-color: #ffd580;
+    color: #ffd580;
+  }
+  .btn-hint:hover {
+    background: rgba(255, 213, 128, 0.15);
+    box-shadow: 0 0 15px rgba(255, 213, 128, 0.3);
+  }
+  
+  .btn-reset {
+    border-color: #ff6b6b;
+    color: #ff6b6b;
+  }
+  .btn-reset:hover {
+    background: rgba(255, 107, 107, 0.15);
+    box-shadow: 0 0 15px rgba(255, 107, 107, 0.3);
+  }
+  
+  .btn-next {
+    border-color: #7ee8fa;
+    color: #7ee8fa;
+  }
+  .btn-next:hover {
+    background: rgba(126, 232, 250, 0.15);
+    box-shadow: 0 0 15px rgba(126, 232, 250, 0.3);
+  }
+  
+  .btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+    transform: none !important;
+  }
+  
+  .message {
+    padding: 15px 20px;
+    border-radius: 10px;
+    margin-bottom: 15px;
+    display: none;
+    animation: slideIn 0.3s;
+  }
+  
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateY(-10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  
+  .message.show { display: block; }
+  
+  .message.success {
+    background: rgba(165, 214, 167, 0.1);
+    border-left: 3px solid #a5d6a7;
+    color: #a5d6a7;
+  }
+  
+  .message.error {
+    background: rgba(255, 107, 107, 0.1);
+    border-left: 3px solid #ff6b6b;
+    color: #ff6b6b;
+  }
+  
+  .message.hint {
+    background: rgba(255, 213, 128, 0.1);
+    border-left: 3px solid #ffd580;
+    color: #ffd580;
+  }
+  
+  .message h4 {
+    margin-bottom: 6px;
+    font-weight: 500;
+  }
+  
+  .message p {
+    font-size: 0.95em;
+    line-height: 1.5;
+    color: #c9d1d9;
+  }
+  
+  .message code {
+    background: rgba(110, 118, 129, 0.2);
+    padding: 2px 7px;
+    border-radius: 4px;
+    color: #7ee8fa;
+    font-family: 'Consolas', monospace;
+  }
+  
+  .final-screen {
+    text-align: center;
+    padding: 60px 20px;
+    display: none;
+  }
+  
+  .final-screen.show { display: block; }
+  
+  .final-screen h2 {
+    font-size: 2.5em;
+    color: #a5d6a7;
+    text-shadow: 0 0 25px rgba(165, 214, 167, 0.5);
+    margin-bottom: 20px;
+    font-weight: 300;
+  }
+  
+  .final-screen p {
+    font-size: 1.1em;
+    color: #c9d1d9;
+    margin-bottom: 10px;
+  }
+  
+  .stats {
+    display: flex;
+    justify-content: center;
+    gap: 30px;
+    margin: 30px 0;
+  }
+  
+  .stat-box {
+    background: rgba(22, 27, 34, 0.7);
+    border: 1px solid rgba(126, 232, 250, 0.3);
+    border-radius: 12px;
+    padding: 20px 30px;
+    min-width: 150px;
+  }
+  
+  .stat-value {
+    font-size: 2.5em;
+    color: #7ee8fa;
+    font-weight: 300;
+  }
+  
+  .stat-label {
+    color: #8b949e;
+    font-size: 0.9em;
+    margin-top: 5px;
+  }
+  
+  .hint-counter {
+    color: #8b949e;
+    font-size: 0.85em;
+    margin-left: 5px;
+  }
+</style>
+</head>
+<body>
+
+<h1>🧩 Тренажёр: Сборка цепочки методов</h1>
+<p class="subtitle">Собирайте правильную последовательность операций Pandas шаг за шагом</p>
+
+<div class="progress-bar" id="progressBar"></div>
+
+<div id="gameArea">
+  
+  <div class="task-card">
+    <span class="task-number" id="taskNumber">Задача 1 из 6</span>
+    <h3 class="task-title" id="taskTitle"></h3>
+    <p class="task-desc" id="taskDesc"></p>
+  </div>
+  
+  <div class="legend">
+    <div class="legend-item"><div class="legend-dot" style="background:#7ee8fa"></div>Старт</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#f9a8d4"></div>Фильтр</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#b4a7ff"></div>Группировка</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#a5d6a7"></div>Столбец</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#ffd580"></div>Агрегат</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#ffab91"></div>Пост-обработка</div>
+  </div>
+  
+  <div class="palette">
+    <div class="palette-title">📦 Доступные блоки (кликните, чтобы добавить в цепочку)</div>
+    <div class="palette-blocks" id="palette"></div>
+  </div>
+  
+  <div class="palette-title" style="margin-bottom: 10px; color: #8b949e; font-size: 0.9em; text-transform: uppercase; letter-spacing: 1px;">
+    🔗 Ваша цепочка (кликните на блок, чтобы убрать)
+  </div>
+  <div class="build-area empty" id="buildArea"></div>
+  
+  <div class="message" id="message"></div>
+  
+  <div class="controls">
+    <button class="btn btn-check" id="btnCheck" onclick="checkAnswer()">✓ Проверить</button>
+    <button class="btn btn-hint" id="btnHint" onclick="giveHint()">💡 Подсказка <span class="hint-counter" id="hintCounter"></span></button>
+    <button class="btn btn-reset" onclick="resetChain()">↺ Сбросить</button>
+    <button class="btn btn-next" id="btnNext" onclick="nextTask()" style="display:none;">→ Следующая задача</button>
+  </div>
+  
+</div>
+
+<div class="final-screen" id="finalScreen">
+  <h2>🎉 Отлично!</h2>
+  <p>Вы успешно собрали все цепочки методов!</p>
+  <div class="stats">
+    <div class="stat-box">
+      <div class="stat-value" id="finalTasks">0</div>
+      <div class="stat-label">задач решено</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-value" id="finalHints">0</div>
+      <div class="stat-label">подсказок использовано</div>
+    </div>
+  </div>
+  <button class="btn btn-next" onclick="restartGame()">🔄 Начать заново</button>
+</div>
+
+<script>
+// ==================== ДАННЫЕ ЗАДАЧ ====================
+const tasks = [
+  {
+    title: "Частоты категорий",
+    desc: "Посчитайте, сколько приложений в каждой категории (<code>Category</code>).",
+    blocks: [
+      { id: "df", text: "df", cat: "start" },
+      { id: "cat_col", text: "['Category']", cat: "column" },
+      { id: "type_col", text: "['Type']", cat: "column" },
+      { id: "vc", text: ".value_counts()", cat: "agg" },
+      { id: "mean", text: ".mean()", cat: "agg" },
+      { id: "grp_type", text: ".groupby('Type')", cat: "groupby" }
+    ],
+    solution: ["df", "cat_col", "vc"],
+    explanation: "Для подсчёта частот уникальных значений используется <code>.value_counts()</code> — он возвращает Series с количеством каждого значения."
+  },
+  {
+    title: "Средний рейтинг по типу",
+    desc: "Найдите средний рейтинг (<code>Rating</code>) платных и бесплатных приложений (<code>Type</code>).",
+    blocks: [
+      { id: "df", text: "df", cat: "start" },
+      { id: "grp_type", text: ".groupby('Type')", cat: "groupby" },
+      { id: "grp_cat", text: ".groupby('Category')", cat: "groupby" },
+      { id: "rating_col", text: "['Rating']", cat: "column" },
+      { id: "price_col", text: "['Price']", cat: "column" },
+      { id: "mean", text: ".mean()", cat: "agg" },
+      { id: "max", text: ".max()", cat: "agg" }
+    ],
+    solution: ["df", "grp_type", "rating_col", "mean"],
+    explanation: "Сначала группируем по <code>Type</code>, выбираем столбец <code>Rating</code> и считаем среднее через <code>.mean()</code>."
+  },
+  {
+    title: "Мин/макс размер в COMICS",
+    desc: "Найдите минимальный и максимальный размер (<code>Size</code>) приложений в категории <code>COMICS</code>.",
+    blocks: [
+      { id: "df", text: "df", cat: "start" },
+      { id: "filter_comics", text: "df[df['Category']=='COMICS']", cat: "filter" },
+      { id: "filter_paid", text: "df[df['Type']=='Paid']", cat: "filter" },
+      { id: "size_col", text: "['Size']", cat: "column" },
+      { id: "rating_col", text: "['Rating']", cat: "column" },
+      { id: "agg_minmax", text: ".agg(['min','max'])", cat: "agg" },
+      { id: "mean", text: ".mean()", cat: "agg" },
+      { id: "grp_cat", text: ".groupby('Category')", cat: "groupby" }
+    ],
+    solution: ["df", "filter_comics", "size_col", "agg_minmax"],
+    explanation: "Сначала фильтруем строки по условию <code>df[df['Category']=='COMICS']</code>, затем выбираем столбец <code>Size</code> и применяем <code>.agg(['min','max'])</code> для получения двух значений сразу."
+  },
+  {
+    title: "Топ-рейтинг в FINANCE",
+    desc: "Сколько приложений с рейтингом строго больше 4.5 в категории <code>FINANCE</code>?<br><small>Подсказка: используйте фильтр + <code>value_counts()</code></small>",
+    blocks: [
+      { id: "df", text: "df", cat: "start" },
+      { id: "filter_rating", text: "df[df['Rating']>4.5]", cat: "filter" },
+      { id: "filter_finance", text: "df[df['Category']=='FINANCE']", cat: "filter" },
+      { id: "cat_col", text: "['Category']", cat: "column" },
+      { id: "vc", text: ".value_counts()", cat: "agg" },
+      { id: "finance_key", text: "['FINANCE']", cat: "post" },
+      { id: "mean", text: ".mean()", cat: "agg" }
+    ],
+    solution: ["df", "filter_rating", "cat_col", "vc", "finance_key"],
+    explanation: "Фильтруем по рейтингу > 4.5 через <code>df[df['Rating']>4.5]</code>, считаем частоты категорий через <code>value_counts()</code>, затем вытаскиваем значение по ключу <code>['FINANCE']</code>."
+  },
+  {
+    title: "Статистика цен по аудитории",
+    desc: "Для платных приложений (<code>Type == 'Paid'</code>) найдите минимальную, медианную и максимальную цену (<code>Price</code>) для каждой целевой аудитории (<code>Content Rating</code>).",
+    blocks: [
+      { id: "df", text: "df", cat: "start" },
+      { id: "filter_paid", text: "df[df['Type']=='Paid']", cat: "filter" },
+      { id: "grp_audience", text: ".groupby('Content Rating')", cat: "groupby" },
+      { id: "grp_cat", text: ".groupby('Category')", cat: "groupby" },
+      { id: "price_col", text: "['Price']", cat: "column" },
+      { id: "rating_col", text: "['Rating']", cat: "column" },
+      { id: "agg_3", text: ".agg(['min','median','max'])", cat: "agg" },
+      { id: "mean", text: ".mean()", cat: "agg" }
+    ],
+    solution: ["df", "filter_paid", "grp_audience", "price_col", "agg_3"],
+    explanation: "Порядок: фильтр по платным <code>df[df['Type']=='Paid']</code> → группировка по <code>Content Rating</code> → выбор столбца <code>Price</code> → агрегация трёх функций сразу."
+  },
+  {
+    title: "Количество Free и Paid игр",
+    desc: "Найдите количество бесплатных (<code>Free</code>) и платных (<code>Paid</code>) приложений в категории <code>GAME</code>.",
+    blocks: [
+      { id: "df", text: "df", cat: "start" },
+      { id: "filter_game", text: "df[df['Category']=='GAME']", cat: "filter" },
+      { id: "filter_rating", text: "df[df['Rating']>4.9]", cat: "filter" },
+      { id: "filter_paid", text: "df[df['Type']=='Paid']", cat: "filter" },
+      { id: "type_col", text: "['Type']", cat: "column" },
+      { id: "cat_col", text: "['Category']", cat: "column" },
+      { id: "vc", text: ".value_counts()", cat: "agg" },
+      { id: "mean", text: ".mean()", cat: "agg" },
+      { id: "max", text: ".max()", cat: "agg" }
+    ],
+    solution: ["df", "filter_game", "type_col", "vc"],
+    explanation: "Сначала фильтруем по категории <code>GAME</code> через <code>df[df['Category']=='GAME']</code>, затем выбираем столбец <code>Type</code> и считаем частоты через <code>value_counts()</code> — получаем количество Free и Paid игр."
+  }
+];
+
+// ==================== СОСТОЯНИЕ ====================
+let currentTask = 0;
+let currentChain = [];
+let totalHints = 0;
+let hintLevel = 0;
+let tasksSolved = 0;
+
+// ==================== РЕНДЕР ====================
+function renderProgress() {
+  const bar = document.getElementById('progressBar');
+  bar.innerHTML = '';
+  for (let i = 0; i < tasks.length; i++) {
+    const dot = document.createElement('div');
+    dot.className = 'progress-dot';
+    if (i < currentTask) dot.classList.add('done');
+    else if (i === currentTask) dot.classList.add('active');
+    bar.appendChild(dot);
+  }
+}
+
+function renderTask() {
+  const task = tasks[currentTask];
+  document.getElementById('taskNumber').textContent = `Задача ${currentTask + 1} из ${tasks.length}`;
+  document.getElementById('taskTitle').textContent = task.title;
+  document.getElementById('taskDesc').innerHTML = task.desc;
+  
+  const palette = document.getElementById('palette');
+  palette.innerHTML = '';
+  task.blocks.forEach(block => {
+    const el = document.createElement('div');
+    el.className = `block ${block.cat}`;
+    el.textContent = block.text;
+    el.dataset.id = block.id;
+    el.onclick = () => addToChain(block.id);
+    palette.appendChild(el);
+  });
+  
+  currentChain = [];
+  hintLevel = 0;
+  renderChain();
+  updatePaletteState();
+  hideMessage();
+  document.getElementById('btnNext').style.display = 'none';
+  document.getElementById('btnCheck').disabled = false;
+  document.getElementById('btnHint').disabled = false;
+  document.getElementById('hintCounter').textContent = '';
+}
+
+function renderChain() {
+  const area = document.getElementById('buildArea');
+  area.innerHTML = '';
+  
+  if (currentChain.length === 0) {
+    area.classList.add('empty');
+  } else {
+    area.classList.remove('empty');
+    const task = tasks[currentTask];
+    currentChain.forEach((blockId, idx) => {
+      const block = task.blocks.find(b => b.id === blockId);
+      const el = document.createElement('div');
+      el.className = `block ${block.cat} in-chain`;
+      el.textContent = block.text;
+      el.title = "Кликните, чтобы убрать";
+      el.onclick = () => removeFromChain(idx);
+      area.appendChild(el);
+    });
+  }
+}
+
+function updatePaletteState() {
+  document.querySelectorAll('#palette .block').forEach(el => {
+    const id = el.dataset.id;
+    if (currentChain.includes(id)) {
+      el.classList.add('used');
+    } else {
+      el.classList.remove('used');
+    }
+    el.classList.remove('hint-next');
+  });
+}
+
+// ==================== ДЕЙСТВИЯ ====================
+function addToChain(blockId) {
+  if (currentChain.includes(blockId)) return;
+  currentChain.push(blockId);
+  hintLevel = 0;
+  renderChain();
+  updatePaletteState();
+  hideMessage();
+}
+
+function removeFromChain(idx) {
+  currentChain.splice(idx, 1);
+  hintLevel = 0;
+  renderChain();
+  updatePaletteState();
+  hideMessage();
+}
+
+function resetChain() {
+  currentChain = [];
+  hintLevel = 0;
+  renderChain();
+  updatePaletteState();
+  hideMessage();
+  document.querySelectorAll('#palette .block').forEach(el => el.classList.remove('hint-next'));
+}
+
+function checkAnswer() {
+  const task = tasks[currentTask];
+  const correct = JSON.stringify(currentChain) === JSON.stringify(task.solution);
+  
+  const msg = document.getElementById('message');
+  if (correct) {
+    msg.className = 'message success show';
+    msg.innerHTML = `<h4>✅ Верно!</h4><p>${task.explanation}</p>`;
+    tasksSolved++;
+    document.getElementById('btnCheck').disabled = true;
+    document.getElementById('btnHint').disabled = true;
+    if (currentTask < tasks.length - 1) {
+      document.getElementById('btnNext').style.display = 'inline-block';
+    } else {
+      setTimeout(showFinal, 1500);
+    }
+  } else {
+    let errorText = "Пока не совсем верно. Проверьте порядок блоков.";
+    if (currentChain.length === 0) {
+      errorText = "Цепочка пуста — добавьте хотя бы один блок!";
+    } else if (currentChain.length < task.solution.length) {
+      errorText = `Не хватает блоков. Сейчас: ${currentChain.length}, нужно: ${task.solution.length}.`;
+    } else if (currentChain.length > task.solution.length) {
+      errorText = `Лишние блоки. Сейчас: ${currentChain.length}, нужно: ${task.solution.length}.`;
+    } else {
+      for (let i = 0; i < currentChain.length; i++) {
+        if (currentChain[i] !== task.solution[i]) {
+          const wrongBlock = task.blocks.find(b => b.id === currentChain[i]);
+          const rightBlock = task.blocks.find(b => b.id === task.solution[i]);
+          errorText = `На позиции ${i+1} стоит <code>${wrongBlock.text}</code>, а нужен <code>${rightBlock.text}</code>.`;
+          break;
+        }
+      }
+    }
+    msg.className = 'message error show';
+    msg.innerHTML = `<h4>❌ Неверно</h4><p>${errorText}</p>`;
+  }
+}
+
+function giveHint() {
+  const task = tasks[currentTask];
+  const nextIdx = currentChain.length;
+  
+  if (nextIdx >= task.solution.length) {
+    showMessage('hint', '💡 Подсказка', 'Цепочка уже полная — нажмите «Проверить».');
+    return;
+  }
+  
+  totalHints++;
+  document.getElementById('hintCounter').textContent = `(использовано: ${totalHints})`;
+  
+  const nextBlockId = task.solution[nextIdx];
+  
+  if (hintLevel === 0) {
+    document.querySelectorAll('#palette .block').forEach(el => {
+      if (el.dataset.id === nextBlockId && !currentChain.includes(nextBlockId)) {
+        el.classList.add('hint-next');
+      }
+    });
+    const nextBlock = task.blocks.find(b => b.id === nextBlockId);
+    showMessage('hint', '💡 Подсказка 1/2', 
+      `Следующий блок — <code>${nextBlock.text}</code> (подсвечен в палитре). Кликните на него, чтобы добавить.`);
+    hintLevel = 1;
+  } else {
+    addToChain(nextBlockId);
+    const nextBlock = task.blocks.find(b => b.id === nextBlockId);
+    showMessage('hint', '💡 Подсказка 2/2', 
+      `Добавил блок <code>${nextBlock.text}</code>. Продолжайте собирать цепочку!`);
+    hintLevel = 0;
+  }
+}
+
+function nextTask() {
+  currentTask++;
+  renderProgress();
+  renderTask();
+}
+
+function showMessage(type, title, text) {
+  const msg = document.getElementById('message');
+  msg.className = `message ${type} show`;
+  msg.innerHTML = `<h4>${title}</h4><p>${text}</p>`;
+}
+
+function hideMessage() {
+  document.getElementById('message').className = 'message';
+}
+
+function showFinal() {
+  document.getElementById('gameArea').style.display = 'none';
+  document.getElementById('finalScreen').classList.add('show');
+  document.getElementById('finalTasks').textContent = tasksSolved;
+  document.getElementById('finalHints').textContent = totalHints;
+}
+
+function restartGame() {
+  currentTask = 0;
+  tasksSolved = 0;
+  totalHints = 0;
+  document.getElementById('gameArea').style.display = 'block';
+  document.getElementById('finalScreen').classList.remove('show');
+  renderProgress();
+  renderTask();
+}
+
+// ==================== СТАРТ ====================
+renderProgress();
+renderTask();
+</script>
+
+</body>
+</html>
