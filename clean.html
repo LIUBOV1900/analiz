@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>Очистка данных в Pandas</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  
+  body {
+    font-family: 'Segoe UI', Tahoma, sans-serif;
+    background: #0d1117;
+    color: #e6edf3;
+    overflow: hidden;
+    height: 100vh;
+  }
+  
+  .slide {
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%; height: 100vh;
+    padding: 40px 55px;
+    display: none;
+    flex-direction: column;
+    justify-content: center;
+    background: linear-gradient(135deg, #0d1117 0%, #161b22 100%);
+    opacity: 0;
+    transition: opacity 0.6s ease;
+    overflow-y: auto;
+  }
+  
+  .slide.active {
+    display: flex;
+    opacity: 1;
+  }
+  
+  h1 {
+    font-size: 3em;
+    color: #7ee8fa;
+    text-shadow: 0 0 20px rgba(126, 232, 250, 0.4);
+    margin-bottom: 18px;
+    font-weight: 300;
+    letter-spacing: 2px;
+  }
+  
+  h2 {
+    font-size: 2.2em;
+    color: #b4a7ff;
+    text-shadow: 0 0 15px rgba(180, 167, 255, 0.4);
+    margin-bottom: 16px;
+    font-weight: 400;
+    border-bottom: 1px solid rgba(180, 167, 255, 0.3);
+    padding-bottom: 10px;
+  }
+  
+  h3 {
+    font-size: 1.3em;
+    color: #f9a8d4;
+    text-shadow: 0 0 10px rgba(249, 168, 212, 0.3);
+    margin: 8px 0 4px;
+    font-weight: 400;
+  }
+  
+  p, li {
+    font-size: 1.2em;
+    line-height: 1.5;
+    color: #c9d1d9;
+    margin-bottom: 6px;
+  }
+  
+  ul { padding-left: 26px; }
+  
+  code, .code {
+    font-family: 'Consolas', 'Monaco', monospace;
+    background: rgba(110, 118, 129, 0.15);
+    border: 1px solid rgba(126, 232, 250, 0.2);
+    border-radius: 6px;
+    padding: 2px 7px;
+    color: #7ee8fa;
+    font-size: 0.95em;
+    box-shadow: 0 0 8px rgba(126, 232, 250, 0.1);
+  }
+  
+  pre {
+    background: #0a0e13;
+    border: 1px solid rgba(180, 167, 255, 0.25);
+    border-radius: 10px;
+    padding: 10px 14px;
+    margin: 6px 0;
+    white-space: pre-wrap;
+    word-wrap: break-word;
+    overflow-wrap: break-word;
+    overflow: hidden; /* Полностью убирает полосы прокрутки внутри блока */
+    box-shadow: 0 0 15px rgba(180, 167, 255, 0.08);
+    max-width: 100%;
+  }
+  
+  pre code {
+    background: transparent;
+    border: none;
+    padding: 0;
+    color: #e6edf3;
+    font-size: 0.95em;
+    line-height: 1.45;
+    word-break: break-word;
+    white-space: pre-wrap;
+  }
+  
+  .keyword { color: #ff79c6; }
+  .string { color: #a5d6a7; }
+  .func { color: #7ee8fa; }
+  .comment { color: #6a737d; font-style: italic; }
+  .param { color: #ffd580; }
+  
+  .grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 25px;
+    align-items: start;
+  }
+  
+  .card {
+    background: rgba(22, 27, 34, 0.7);
+    border: 1px solid rgba(126, 232, 250, 0.2);
+    border-radius: 12px;
+    padding: 18px 22px;
+    box-shadow: 0 0 20px rgba(126, 232, 250, 0.05);
+  }
+  
+  .highlight {
+    color: #ffd580;
+    text-shadow: 0 0 8px rgba(255, 213, 128, 0.3);
+    font-weight: 500;
+  }
+  
+  .title-slide {
+    text-align: center;
+    justify-content: center;
+    align-items: center;
+  }
+  
+  .title-slide h1 {
+    font-size: 3.5em;
+    margin-bottom: 22px;
+  }
+  
+  .title-slide .subtitle {
+    font-size: 1.6em;
+    color: #b4a7ff;
+    font-weight: 300;
+  }
+  
+  .example-table {
+    border-collapse: collapse;
+    margin: 10px auto;
+    font-family: 'Consolas', monospace;
+    font-size: 0.95em;
+  }
+  
+  .example-table th {
+    background: rgba(180, 167, 255, 0.2);
+    color: #b4a7ff;
+    padding: 8px 12px;
+    border: 1px solid rgba(180, 167, 255, 0.3);
+    font-weight: 500;
+    font-size: 1em;
+  }
+  
+  .example-table td {
+    padding: 6px 12px;
+    border: 1px solid rgba(110, 118, 129, 0.3);
+    text-align: center;
+  }
+  
+  .example-table tr:nth-child(even) td {
+    background: rgba(22, 27, 34, 0.4);
+  }
+  
+  .example-table .nan {
+    color: #ff6b6b;
+    font-style: italic;
+  }
+  
+  .tip {
+    background: rgba(255, 213, 128, 0.08);
+    border-left: 3px solid #ffd580;
+    padding: 10px 16px;
+    border-radius: 0 8px 8px 0;
+    margin: 10px 0;
+    font-size: 1.05em;
+  }
+  
+  .tip strong { color: #ffd580; }
+  
+  .summary-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 15px;
+    margin-top: 12px;
+  }
+  
+  .summary-item {
+    background: rgba(22, 27, 34, 0.6);
+    border-left: 3px solid #7ee8fa;
+    padding: 14px 18px;
+    border-radius: 0 8px 8px 0;
+  }
+  
+  .summary-item h4 {
+    color: #7ee8fa;
+    font-size: 1.2em;
+    margin-bottom: 6px;
+    font-family: 'Consolas', monospace;
+  }
+  
+  .summary-item p {
+    font-size: 1.05em;
+    margin: 0;
+  }
+  
+  .nav-hint {
+    position: fixed;
+    bottom: 20px;
+    right: 30px;
+    color: #6a737d;
+    font-size: 0.9em;
+    z-index: 100;
+  }
+  
+  .nav-hint span {
+    display: inline-block;
+    padding: 4px 10px;
+    border: 1px solid #6a737d;
+    border-radius: 4px;
+    margin: 0 3px;
+  }
+  
+  .counter {
+    position: fixed;
+    bottom: 20px;
+    left: 30px;
+    color: #6a737d;
+    font-size: 0.9em;
+    z-index: 100;
+  }
+  
+  .progress {
+    position: fixed;
+    top: 0; left: 0;
+    height: 3px;
+    background: linear-gradient(90deg, #7ee8fa, #b4a7ff, #f9a8d4);
+    transition: width 0.4s ease;
+    z-index: 200;
+    box-shadow: 0 0 10px rgba(126, 232, 250, 0.5);
+  }
+  
+  .arrow { color: #7ee8fa; font-size: 1.2em; }
+  
+  .warning-box {
+    background: rgba(255, 107, 107, 0.08);
+    border-left: 3px solid #ff6b6b;
+    padding: 10px 16px;
+    border-radius: 0 8px 8px 0;
+    margin: 10px 0;
+    font-size: 1.1em;
+  }
+  
+  .warning-box strong { color: #ff6b6b; }
+  
+  .good-box {
+    background: rgba(165, 214, 167, 0.08);
+    border-left: 3px solid #a5d6a7;
+    padding: 10px 16px;
+    border-radius: 0 8px 8px 0;
+    margin: 10px 0;
+    font-size: 1.1em;
+  }
+  
+  .good-box strong { color: #a5d6a7; }
+</style>
+</head>
+<body>
+
+<div class="progress" id="progress"></div>
+
+<!-- Слайд 1: Титульный -->
+<div class="slide title-slide active">
+  <h1>Очистка данных</h1>
+  <p class="subtitle">Модуль 3 · Урок 3</p>
+  <p style="margin-top: 45px; color: #6a737d; font-size: 1.1em;">
+    Подготовка «дикого» DataFrame к анализу
+  </p>
+</div>
+
+<!-- Слайд 2: Что такое очистка -->
+<div class="slide">
+  <h2>Что такое очистка данных?</h2>
+  <p style="font-size:1.3em"><span class="highlight">Очистка данных</span> — это процесс выявления и исправления ошибок и несоответствий для улучшения качества анализа.</p>
+  
+  <h3>Почему это важно?</h3>
+  <ul>
+    <li>Пустые значения мешают агрегации и визуализации</li>
+    <li>Текстовые числа нельзя складывать и усреднять</li>
+    <li>Разное количество значений в столбцах ломает группировку</li>
+  </ul>
+  
+  <div class="tip">
+    <strong>Правило:</strong> профессионалы никогда не пропускают этап подготовки. Сначала чистим — потом исследуем.
+  </div>
+</div>
+
+<!-- Слайд 3: Дикий vs очищенный -->
+<div class="slide">
+  <h2>«Дикий» DataFrame vs очищенный</h2>
+  
+  <div class="grid-2">
+    <div class="card">
+      <h3 style="margin-top:0; color:#ff6b6b">«Дикий» DataFrame</h3>
+      <table class="example-table">
+        <tr><th>Column</th><th>Non-Null</th><th>Dtype</th></tr>
+        <tr><td>Rating</td><td>9366</td><td>float64</td></tr>
+        <tr><td>Reviews</td><td>10840</td><td class="nan">object</td></tr>
+        <tr><td>Size</td><td>10840</td><td class="nan">object</td></tr>
+        <tr><td>Installs</td><td>10840</td><td class="nan">object</td></tr>
+        <tr><td>Price</td><td>10840</td><td class="nan">object</td></tr>
+      </table>
+      <ul>
+        <li>Разное кол-во значений</li>
+        <li>Числа хранятся как текст</li>
+        <li>Лишние символы: <code>$</code>, <code>M</code>, <code>+</code></li>
+      </ul>
+    </div>
+    
+    <div class="card">
+      <h3 style="margin-top:0; color:#a5d6a7">Очищенный DataFrame</h3>
+      <table class="example-table">
+        <tr><th>Column</th><th>Non-Null</th><th>Dtype</th></tr>
+        <tr><td>Rating</td><td>10840</td><td>float64</td></tr>
+        <tr><td>Reviews</td><td>10840</td><td style="color:#a5d6a7">int64</td></tr>
+        <tr><td>Size</td><td>10840</td><td style="color:#a5d6a7">float64</td></tr>
+        <tr><td>Installs</td><td>10840</td><td style="color:#a5d6a7">float64</td></tr>
+        <tr><td>Price</td><td>10840</td><td style="color:#a5d6a7">float64</td></tr>
+      </table>
+      <ul>
+        <li>Одинаковое кол-во значений</li>
+        <li>Числа — числового типа</li>
+        <li>Нет лишних символов</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<!-- Слайд 4: isnull() -->
+<div class="slide">
+  <h2>Поиск пустых значений: <code>isnull()</code></h2>
+  <p><code>NaN</code> (Not-a-Number) — пустые или отсутствующие данные.</p>
+  
+  <h3>Синтаксис:</h3>
+  <pre><code>pd.isnull(df)
+pd.isnull(df['Rating'])
+df[pd.isnull(df['Rating'])]</code></pre>
+  
+  <h3>Пример результата:</h3>
+  <table class="example-table">
+    <tr><th>App</th><th>Category</th><th>Rating</th><th>Reviews</th></tr>
+    <tr><td>Mcqueen Coloring</td><td>ART_AND_DESIGN</td><td class="nan">NaN</td><td>61</td></tr>
+    <tr><td>Wrinkles</td><td>BEAUTY</td><td class="nan">NaN</td><td>182</td></tr>
+  </table>
+  
+  <div class="tip">
+    <strong>Метод <code>info()</code></strong> — быстрый способ увидеть количество non-null значений по каждому столбцу.
+  </div>
+</div>
+
+<!-- Слайд 5: Стратегии работы с NaN -->
+<div class="slide">
+  <h2>Что делать с NaN?</h2>
+  
+  <div class="grid-2">
+    <div class="card">
+      <h3 style="margin-top:0">🔧 Заменить</h3>
+      <ul>
+        <li>На константу (например, <code>-1</code>)</li>
+        <li>На самое частое значение</li>
+        <li>На среднее по столбцу</li>
+        <li>На значение, рассчитанное из других столбцов</li>
+      </ul>
+    </div>
+    
+    <div class="card">
+      <h3 style="margin-top:0">🗑️ Удалить</h3>
+      <ul>
+        <li>Строки с NaN</li>
+        <li>Только если таких строк немного</li>
+      </ul>
+    </div>
+  </div>
+  
+  <div class="warning-box">
+    <strong>Важно:</strong> удалять большое количество строк нежелательно — данные это ценность, их нужно сохранять.
+  </div>
+</div>
+
+<!-- Слайд 6: fillna() -->
+<div class="slide">
+  <h2>Замена NaN: метод <code>fillna()</code></h2>
+  
+  <h3>Синтаксис:</h3>
+  <pre><code>df['столбец'].fillna(значение, inplace=True)</code></pre>
+  
+  <h3>Замена на константу:</h3>
+  <pre><code>df['Rating'].fillna(-1, inplace=True)</code></pre>
+  
+  <h3>Замена на самое частое значение:</h3>
+  <pre><code>r_max = df['Rating'].value_counts().index[0]
+df['Rating'].fillna(r_max, inplace=True)</code></pre>
+  
+  <div class="tip">
+    <strong><code>value_counts()</code></strong> возвращает Series, отсортированный по убыванию частоты. Индекс первого элемента (<code>.index[0]</code>) — самое частое значение.
+  </div>
+</div>
+
+<!-- Слайд 7: dropna() -->
+<div class="slide">
+  <h2>Удаление строк с NaN: <code>dropna()</code></h2>
+  
+  <h3>Синтаксис:</h3>
+  <pre><code>df.dropna()</code></pre>
+  
+  <h3>Пример:</h3>
+  <pre><code>df = df.dropna()
+# Было 10840 строк → стало 9360</code></pre>
+  
+  <div class="warning-box">
+    <strong>Осторожно:</strong> метод удаляет <em>все</em> строки, где есть хотя бы один NaN. Можно потерять много данных.
+  </div>
+  
+  <div class="good-box">
+    <strong>Когда использовать:</strong> когда строк с пропусками мало и их удаление не критично для анализа.
+  </div>
+</div>
+
+<!-- Слайд 8: apply() -->
+<div class="slide">
+  <h2>Быстрый перебор: метод <code>apply()</code></h2>
+  <p>Применяет функцию к каждому элементу столбца. Работает <span class="highlight">в разы быстрее цикла</span>.</p>
+  
+  <h3>Синтаксис:</h3>
+  <pre><code>df['столбец'].apply(имя_функции)</code></pre>
+  
+  <h3>Пример — преобразование в число:</h3>
+  <pre><code>df['Reviews'] = df['Reviews'].apply(int)</code></pre>
+  
+  <h3>Пример — собственная функция:</h3>
+  <pre><code>def make_price(price):
+    if price[0] == '$':
+        return float(price[1:])
+    return 0
+
+df['Price'] = df['Price'].apply(make_price)</code></pre>
+  
+  <div class="tip">
+    <strong>Важно:</strong> чтобы изменения сохранились, нужно перезаписать столбец: <code>df['X'] = df['X'].apply(...)</code>
+  </div>
+</div>
+
+<!-- Слайд 9: Срезы строк -->
+<div class="slide">
+  <h2>Обработка строк: срезы</h2>
+  <p>Строка — упорядоченная последовательность символов. Можно брать «кусочки» через срез.</p>
+  
+  <h3>Пример — убрать знак <code>$</code>:</h3>
+  <pre><code>price = '$4.99'
+price[1:]        # → '4.99'
+float(price[1:]) # → 4.99</code></pre>
+  
+  <h3>Таблица индексов:</h3>
+  <table class="example-table">
+    <tr><th>Символ</th><td>$</td><td>4</td><td>.</td><td>9</td><td>9</td></tr>
+    <tr><th>Индекс</th><td>0</td><td>1</td><td>2</td><td>3</td><td>4</td></tr>
+  </table>
+  
+  <h3>Срез <code>[1:]</code> — от индекса 1 до конца:</h3>
+  <pre><code>price[1:] = '4.99'</code></pre>
+  
+  <div class="tip">
+    <strong>Правило:</strong> если лишний символ всегда первый — срез <code>[1:]</code>, если последний — срез <code>[:-1]</code>.
+  </div>
+</div>
+
+<!-- Слайд 10: replace() -->
+<div class="slide">
+  <h2>Обработка строк: метод <code>replace()</code></h2>
+  <p style="margin-bottom: 4px;">Заменяет одно значение в строке на другое.</p>
+  
+  <h3>Синтаксис:</h3>
+  <pre><code>&lt;строка&gt;.replace(исходное, желаемое)</code></pre>
+  
+  <h3>Пример — убрать запятые:</h3>
+  <pre><code>'10,000+'.replace(',', '')  # → '10000+'</code></pre>
+  
+  <h3>Пример — убрать <code>+</code> в конце:</h3>
+  <pre><code>'10000+'[:-1]  # → '10000'</code></pre>
+  
+  <h3>Полная обработка Installs:</h3>
+  <pre><code>def clean_installs(val):
+    val = val.replace(',', '')
+    val = val[:-1]
+    return float(val)
+
+df['Installs'] = df['Installs'].apply(clean_installs)</code></pre>
+</div>
+
+<!-- Слайд 11: Обработка Size -->
+<div class="slide">
+  <h2>Обработка столбца <code>Size</code></h2>
+  <p>Значения содержат <code>M</code> (мегабайты) и <code>k</code> (килобайты) — разные единицы измерения.</p>
+  
+  <h3>Стратегия — привести всё к килобайтам:</h3>
+  <ul>
+    <li><code>1020k</code> → убрать <code>k</code>, применить <code>float()</code></li>
+    <li><code>119M</code> → убрать <code>M</code>, применить <code>float()</code>, умножить на 1024</li>
+  </ul>
+  
+  <pre><code>def clean_size(val):
+    if val[-1] == 'M':
+        return float(val[:-1]) * 1024
+    elif val[-1] == 'k':
+        return float(val[:-1])
+    return 0
+
+df['Size'] = df['Size'].apply(clean_size)</code></pre>
+  
+  <div class="tip">
+    <strong>Результат:</strong> все размеры в килобайтах, тип данных — <code>float64</code>.
+  </div>
+</div>
+
+<!-- Слайд 12: Feature engineering -->
+<div class="slide">
+  <h2>Feature engineering</h2>
+  <p style="font-size:1.25em"><span class="highlight">Feature engineering</span> — создание новых признаков из существующих данных.</p>
+  
+  <h3>Пример 1 — прибыль приложения:</h3>
+  <pre><code>df['Profit'] = df['Installs'] * df['Price']</code></pre>
+  
+  <h3>Пример 2 — площадь квартиры:</h3>
+  <table class="example-table">
+    <tr><th>Длина</th><th>Ширина</th><th>Площадь</th><th>Стоимость</th></tr>
+    <tr><td>13.2</td><td>3.1</td><td>40.92</td><td>26920</td></tr>
+    <tr><td>10.6</td><td>4.9</td><td>51.94</td><td>37688</td></tr>
+  </table>
+  <pre><code>df['Площадь'] = df['Длина'] * df['Ширина']</code></pre>
+  
+  <div class="tip">
+    <strong>Зачем:</strong> новые признаки помогают глубже анализировать данные и проверять гипотезы.
+  </div>
+</div>
+
+<!-- Слайд 13: split() -->
+<div class="slide">
+  <h2>Метод <code>split()</code> — подсчёт жанров</h2>
+  <p>Разбивает строку на части по разделителю и возвращает список.</p>
+  
+  <h3>Пример:</h3>
+  <pre><code>s = 'Art & Design;Pretend Play'
+s.split(';')  # → ['Art & Design', 'Pretend Play']</code></pre>
+  
+  <h3>Задача — посчитать количество жанров:</h3>
+  <pre><code>def count_genres(data):
+    data = data.split(';')
+    return len(data)
+
+df['Num_genres'] = df['Genres'].apply(count_genres)</code></pre>
+  
+  <h3>Результат:</h3>
+  <table class="example-table">
+    <tr><th>Genres</th><th>Num_genres</th></tr>
+    <tr><td>Art & Design</td><td>1</td></tr>
+    <tr><td>Art & Design;Pretend Play</td><td>2</td></tr>
+  </table>
+  
+  <div class="tip">
+    <strong>Гипотеза для проверки:</strong> чем больше жанров у приложения, тем больше установок.
+  </div>
+</div>
+
+<!-- Слайд 14: Саммари -->
+<div class="slide">
+  <h2>Саммари: инструменты очистки</h2>
+  <div class="summary-grid">
+    <div class="summary-item">
+      <h4>isnull()</h4>
+      <p>Поиск пустых значений (NaN)</p>
+    </div>
+    <div class="summary-item">
+      <h4>fillna()</h4>
+      <p>Замена NaN на заданное значение</p>
+    </div>
+    <div class="summary-item">
+      <h4>dropna()</h4>
+      <p>Удаление строк с NaN</p>
+    </div>
+    <div class="summary-item">
+      <h4>apply()</h4>
+      <p>Быстрое применение функции к столбцу</p>
+    </div>
+    <div class="summary-item">
+      <h4>int() / float()</h4>
+      <p>Преобразование типа данных</p>
+    </div>
+    <div class="summary-item">
+      <h4>Срезы [1:], [:-1]</h4>
+      <p>Отбрасывание первого/последнего символа</p>
+    </div>
+    <div class="summary-item">
+      <h4>replace()</h4>
+      <p>Замена подстроки в строке</p>
+    </div>
+    <div class="summary-item">
+      <h4>split()</h4>
+      <p>Разбиение строки на список по разделителю</p>
+    </div>
+    <div class="summary-item">
+      <h4>value_counts().index[0]</h4>
+      <p>Самое частое значение в столбце</p>
+    </div>
+    <div class="summary-item">
+      <h4>Feature engineering</h4>
+      <p>Создание новых столбцов из существующих</p>
+    </div>
+  </div>
+</div>
+
+<!-- Слайд 15: Финальный -->
+<div class="slide title-slide">
+  <h1>Спасибо!</h1>
+  <p class="subtitle">Чистые данные = качественный анализ</p>
+  <p style="margin-top: 45px; color: #6a737d; font-size: 1.1em;">
+    Используйте стрелки ← → для навигации
+  </p>
+</div>
+
+<div class="counter" id="counter">1 / 15</div>
+<div class="nav-hint">
+  <span>←</span> <span>→</span> для навигации
+</div>
+
+<script>
+  const slides = document.querySelectorAll('.slide');
+  const counter = document.getElementById('counter');
+  const progress = document.getElementById('progress');
+  let current = 0;
+  
+  function showSlide(n) {
+    slides[current].classList.remove('active');
+    current = (n + slides.length) % slides.length;
+    slides[current].classList.add('active');
+    counter.textContent = (current + 1) + ' / ' + slides.length;
+    progress.style.width = ((current + 1) / slides.length * 100) + '%';
+  }
+  
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowRight' || e.key === ' ') {
+      showSlide(current + 1);
+    } else if (e.key === 'ArrowLeft') {
+      showSlide(current - 1);
+    } else if (e.key === 'Home') {
+      showSlide(0);
+    } else if (e.key === 'End') {
+      showSlide(slides.length - 1);
+    }
+  });
+  
+  showSlide(0);
+</script>
+
+</body>
+</html>
